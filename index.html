@@ -14,9 +14,9 @@
 var l=m==='light'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 document.documentElement.setAttribute('data-theme',l?'light':'dark');
 var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',l?'#F3F5F8':'#0E121B')})();</script>
-<link rel="manifest" href="manifest.json?v=10">
-<link rel="apple-touch-icon" href="icon-180.png?v=10">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="manifest" href="manifest.json?v=11c">
+<link rel="apple-touch-icon" href="icon-180.png?v=11c">
+<link rel="stylesheet" href="css/style.css?v=11c">
 </head>
 <body>
 <div class="app">
@@ -27,15 +27,15 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
     <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">백업</button></div><div class="nav"><button id="dPrev" aria-label="이전 날">‹ 이전</button><i>·</i><button id="dNext" aria-label="다음 날">다음 ›</button></div></div></header>
   <div class="card"><div class="ring"><div id="dRing"></div><div><div class="big" id="dBig"></div><div class="kv" id="dKv"></div></div></div>
     <div class="stack" id="dStack" style="margin-top:12px"></div><div class="leg" id="dLeg"></div></div>
-  <form class="card" id="addForm" autocomplete="off"><div class="ct">업무 추가 <span>분류를 고르고 입력</span></div>
+  <form class="card" id="addForm" autocomplete="off" novalidate><div class="ct">업무 추가 <span>한 건씩 기록 · 진행률로 완료까지</span></div>
     <div class="add"><input id="addText" placeholder="예: 11월 법인카드 내역 정리" maxlength="200" enterkeyhint="done"><button class="btn" type="submit">추가</button></div>
     <div class="seg" id="addCats"></div>
-    <div class="seg" id="addSlots"></div>
-    <button type="button" class="subtog" id="addSubTog">+ 소분류</button>
-    <input class="sub-in" id="addSub" placeholder="소분류 (선택)" maxlength="40" hidden>
+    <button type="button" class="subtog" id="addMoreTog">+ 시작·마감·소분류</button>
+    <div id="addMore" hidden><div class="dt2"><label>시작 일시<input type="datetime-local" id="addStart"></label><label>마감 일시 (선택)<input type="datetime-local" id="addDue"></label></div>
+      <input class="sub-in" id="addSub" placeholder="소분류 (선택)" maxlength="40"></div>
   </form>
-  <div id="dSlots"></div>
-  <div class="card"><div class="ct">이슈 · 내일로 넘길 일</div><div class="note" id="dCarry"></div>
+  <div id="dGroups"></div>
+  <div class="card"><div class="ct">이슈 · 내일 마감</div><div class="note" id="dCarry"></div>
     <textarea id="dNote" rows="2" placeholder="이슈나 내일 할 일을 적어 두세요"></textarea></div>
 </section>
 
@@ -43,11 +43,11 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
 <section class="view" id="weekly">
   <header><div><div class="brand">WORK REPORTER</div><h1 id="wTitle">이번 주</h1><div class="d" id="wSub"></div></div>
     <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">백업</button></div><div class="nav"><button id="wPrev" aria-label="이전 주">‹ 이전</button><i>·</i><button id="wNext" aria-label="다음 주">다음 ›</button></div></div></header>
-  <div class="kpis" id="wKpis"></div>
-  <div class="card"><div class="ct">요일별 업무와 완료 <span>막대 = 전체 · 진한색 = 완료</span></div><div class="bars" id="wBars"></div></div>
+  <div class="kpis" id="wKpis"></div><div class="kpis k2" id="wKpis2"></div>
+  <div class="card"><div class="ct">요일별 업무와 완료 <span>막대 = 그날 진행 · 진한색 = 그날 완료</span></div><div class="bars" id="wBars"></div></div>
   <div class="card"><div class="ct">분류별 비중</div><div id="wCats"></div></div>
-  <div class="card"><div class="ct">이번 주 성과 <span>완료 항목에서 자동 정리</span></div><div id="wDone"></div></div>
-  <div class="card"><div class="ct">다음 주로 넘어간 일</div><div class="note" id="wCarry"></div></div>
+  <div class="card"><div class="ct">이번 주 완료한 업무 <span>완료일 · 소요 시간</span></div><div id="wDone"></div></div>
+  <div class="card"><div class="ct">진행 중인 업무 <span>이번 주 진척</span></div><div id="wOpen"></div></div>
   <div class="card" style="padding:0"><button class="cardbtn" id="wCopy">주간 회의록 형식으로 복사하기</button></div>
 </section>
 
@@ -55,10 +55,10 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
 <section class="view" id="monthly">
   <header><div><div class="brand">WORK REPORTER</div><h1 id="mTitle"></h1><div class="d" id="mSub"></div></div>
     <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">백업</button></div><div class="nav"><button id="mPrev" aria-label="이전 달">‹ 이전</button><i>·</i><button id="mNext" aria-label="다음 달">다음 ›</button></div></div></header>
-  <div class="kpis" id="mKpis"></div>
-  <div class="card"><div class="ct">날짜별 달성률 <span>진할수록 많이 끝냄</span></div><div class="cal" id="mCal"></div>
+  <div class="kpis" id="mKpis"></div><div class="kpis k2" id="mKpis2"></div>
+  <div class="card"><div class="ct">날짜별 처리율 <span>그날 손댄 업무 중 끝낸 비율</span></div><div class="cal" id="mCal"></div>
     <div class="leg" style="margin-top:8px" id="mHeatLeg"></div></div>
-  <div class="card"><div class="ct">주차별 추이 <span>막대 = 기록 · 진한색 = 완료</span></div><div class="bars" id="mBars"></div></div>
+  <div class="card"><div class="ct">주차별 추이 <span>막대 = 그 주 업무 · 진한색 = 완료</span></div><div class="bars" id="mBars"></div></div>
   <div class="card"><div class="ct">분류별 비중</div><div class="stack" id="mStack"></div><div class="leg" id="mLeg"></div></div>
   <div class="card" style="padding:0"><button class="cardbtn" id="mDoc">월간 보고서 내려받기 (.docx)</button></div>
 </section>
@@ -86,6 +86,7 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
     <div class="pf"><label class="lb" for="pfName">성명</label><input type="text" id="pfName" maxlength="20" placeholder="예: 홍길동">
     <label class="lb" for="pfPos">직위</label><input type="text" id="pfPos" maxlength="20" placeholder="예: 주임">
     <label class="lb" for="pfTeam">소속/팀</label><input type="text" id="pfTeam" maxlength="30" placeholder="예: 경영지원팀"></div></div>
+  <div class="card"><div class="ct">예전 기록 옮기기 <span>v11</span></div><div class="small" id="xMig"></div></div>
   <div class="card"><div class="ct">달성률 계산</div><div class="small" id="xRate"></div></div>
 </section>
 </div>
@@ -93,23 +94,26 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
 <nav class="tabs" id="tabs"><button data-v="daily">일간</button><button data-v="weekly">주간</button><button data-v="monthly">월간</button></nav>
 
 <div class="sheet-bg" id="sheetBg" hidden>
-  <form class="sheet" id="edForm" autocomplete="off">
-    <div class="ct">업무 수정</div>
+  <form class="sheet" id="edForm" autocomplete="off" novalidate>
+    <div class="ct">업무 기록</div>
     <input type="text" id="edText" maxlength="200">
     <label class="lb">상태</label><div class="seg" id="edStatus"></div>
-    <div id="edProgRow"><label class="lb">진행률</label><div class="seg" id="edProg"></div></div>
+    <label class="lb">진행률 <b id="edPv">0%</b></label><input type="range" id="edProg" min="0" max="100" step="5"><div class="seg" id="edProgQ"></div>
     <label class="lb">분류</label><div class="seg" id="edCats"></div>
-    <label class="lb">시간대</label><div class="seg" id="edSlots"></div>
+    <div class="dt2"><label>시작 일시<input type="datetime-local" id="edStart"></label><label>마감 일시 (선택)<input type="datetime-local" id="edDue"></label></div>
+    <div id="edDoneRow"><label class="lb">완료 일시 <span class="dim">· 100%가 되면 자동 기록</span></label><input type="datetime-local" id="edDone" class="ed-dt"></div>
     <label class="lb">소분류 (선택)</label><input type="text" id="edSub" maxlength="40" class="ed-sub">
-    <button type="button" class="carry" id="edCarry">내일로 넘기기</button>
+    <label class="lb">메모 (성과·목표)</label><textarea id="edMemo" rows="2" maxlength="500" placeholder="예: 3장까지 작성, 금요일 팀장님 검토"></textarea>
+    <label class="lb">진행 기록</label><div class="hist" id="edHist"></div>
+    <div class="row2"><button type="button" class="carry" id="edDueTmr">마감 내일로</button><button type="button" class="carry" id="edResume" hidden>오늘로 이어서 진행</button></div>
     <div class="sbtns"><button type="button" class="warn" id="edDel">삭제</button><button type="button" id="edCancel">취소</button><button type="submit" class="pri">저장</button></div>
   </form>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="js/store.js?v=10"></script>
-<script src="js/anim.js?v=10"></script>
-<script src="js/docx.js?v=10"></script>
-<script src="js/report.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/store.js?v=11c"></script>
+<script src="js/anim.js?v=11c"></script>
+<script src="js/docx.js?v=11c"></script>
+<script src="js/report.js?v=11c"></script>
+<script src="js/app.js?v=11c"></script>
 </body>
 </html>

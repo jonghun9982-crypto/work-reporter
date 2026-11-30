@@ -7,7 +7,7 @@ var NAVY='1f4e79',BLUE='2e5090',LAB='d6e3f0',LIGHT='f2f7fb',GRAY='555555';
 var FF='"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR","NanumGothic","Noto Sans CJK KR",sans-serif';
 var ORDER=['중기부과제','산자부과제','공통','경영업무 지원','사무업무 지원','학습·회의·기타'];
 var CATCOL={'중기부과제':'#1f4e79','산자부과제':'#2e75b6','공통':'#9dc3e6','경영업무 지원':'#548235','사무업무 지원':'#bf9000','학습·회의·기타':'#a6a6a6'};
-var STCOL={'완료':'#2e75b6','위임':'#1f4e79','진행 중':'#9dc3e6','보류':'#f4b183','미완료':'#e7e6e6'};
+var STCOL={'완료':'#2e75b6','위임':'#1f4e79','진행 중':'#9dc3e6','보류':'#f4b183','진행 전':'#e7e6e6'};
 var GROUPS=[{g:'연구지원',cats:['중기부과제','산자부과제','공통']},{g:'경영업무 지원',cats:['경영업무 지원']},{g:'사무업무 지원',cats:['사무업무 지원']},{g:'학습·회의·기타',cats:['학습·회의·기타']}];
 var PKEY='workreporter.profile';
 function profile(v){if(v){try{localStorage.setItem(PKEY,JSON.stringify(v))}catch(e){}return v}
@@ -25,25 +25,27 @@ function ranges(dates){ // 기록일 기준으로 이어진 날 묶기 -> "11/3~
 
 /* ---------- 계산 ---------- */
 function metrics(ym){
-  var y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),all=S.range(a,b);
-  var rec={};all.forEach(function(e){rec[e.date]=1});var rd=Object.keys(rec).sort();
+  // v11: 업무 한 건 = 기록 한 개. 이 달에 열려 있던(진행된) 업무만 사용
+  var y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),R=S.stats(a,b),all=R.list;
+  var rd=S.touchDays(a,b),rec={};rd.forEach(function(x){rec[x]=1});
   var bd=0;for(var i=1;i<=last;i++)if(!S.isWeekend(ym+'-'+S.pad(i)))bd++;
-  var c=S.counts(all),cat={};S.CATS.forEach(function(k){cat[k]=0});all.forEach(function(e){cat[e.cat]++});
+  var c={done:R.c.done};S.STATUSES.forEach(function(k){c[k]=R.c[k]});
+  var cat={};S.CATS.forEach(function(k){cat[k]=0});all.forEach(function(e){cat[e.cat]++});
   var grp={};GROUPS.forEach(function(G){grp[G.g]=G.cats.reduce(function(s,k){return s+cat[k]},0)});
-  var tasks={},tl=[];all.forEach(function(e){var k=norm(e.text)+'|'+e.cat;var t=tasks[k];
-    if(!t){t=tasks[k]={text:e.text,cat:e.cat,sub:e.sub||'',dates:[],n:0,done:0};tl.push(t)}
-    if(t.dates.indexOf(e.date)<0)t.dates.push(e.date);t.n++;if(S.isDone(e))t.done++;t.status=e.status;t.progress=e.progress;t.last=e.date;if(e.sub)t.sub=e.sub});
-  var uq={};all.forEach(function(e){uq[norm(e.text)]=1});
+  var tl=all.map(function(it){var e=S.at(it,b),ds={};(it.hist||[]).forEach(function(h){if(h.d>=a&&h.d<=b)ds[h.d]=1});
+    if(S.isDone(it)){var x=S.dOf(it.doneAt);if(x>=a&&x<=b)ds[x]=1}var dates=Object.keys(ds).sort();if(!dates.length)dates=[S.startD(it)<a?a:S.startD(it)];
+    var dn=e.s==='완료'||e.s==='위임';return {text:it.title,cat:it.cat,sub:it.sub||'',dates:dates,n:dates.length,done:dn?1:0,status:e.s,progress:e.p,last:dates[dates.length-1],spent:dn?S.spentH(it):0}});
+  var uq={};all.forEach(function(e){uq[norm(e.title)]=1});
   var weeks=[],w=S.monday(a),n=1;
-  while(w<=b){var s1=w<a?a:w,e1=S.addDays(w,6)>b?b:S.addDays(w,6),l=S.range(s1,e1),wd=[];
+  while(w<=b){var s1=w<a?a:w,e1=S.addDays(w,6)>b?b:S.addDays(w,6),W=S.stats(s1,e1),wd=[];
     for(var q=s1;q<=e1;q=S.addDays(q,1))if(!S.isWeekend(q))wd.push(q);
-    if(l.length){var ld={};l.forEach(function(e){ld[e.date]=1});var nl=Object.keys(ld).length;
-      weeks.push({n:n,from:(wd[0]||s1),to:(wd[wd.length-1]||e1),entries:l.length,done:l.filter(S.isDone).length,avg:nl?l.length/nl:0});n++}
+    if(W.c.total&&wd.length){var nl=S.touchDays(s1,e1).length;weeks.push({n:n,from:(wd[0]||s1),to:(wd[wd.length-1]||e1),entries:W.c.total,done:W.c.done,avg:nl?W.c.total/nl:0});n++}
     w=S.addDays(w,7)}
   var notes=[];rd.concat(Object.keys(S.data().notes||{}).filter(function(k){return k>=a&&k<=b&&!rec[k]})).sort().forEach(function(k){
     String(S.note(k)||'').split(/\n+/).forEach(function(t){t=t.replace(/^[\s\-•·*]+/,'').trim();if(t)notes.push({t:t,d:k})})});
-  return {ym:ym,y:y,m:m,a:a,b:b,all:all,rd:rd,bd:bd,c:c,cat:cat,grp:grp,tasks:tl,uniq:Object.keys(uq).length,weeks:weeks,notes:notes,rate:S.rate(all),tot:all.length}
+  return {ym:ym,y:y,m:m,a:a,b:b,all:all,rd:rd,bd:bd,c:c,cat:cat,grp:grp,tasks:tl,uniq:Object.keys(uq).length,weeks:weeks,notes:notes,rate:R.rate,tot:all.length,gain:R.gain,avgH:R.avgH,nDone:R.nDone}
 }
+function durTxt(h){return h<24?(Math.round(h*10)/10)+'시간':(Math.round(h/24*10)/10)+'일'}
 
 /* ---------- 차트 (canvas -> PNG) ---------- */
 var SC=3;
@@ -66,7 +68,7 @@ function chartWeek(M){
   var K=cv(256,176),x=K.x,W=M.weeks,L=22,Rr=234,T=34,B=146;
   title(x,'주차별 업무량 추이');
   // 범례
-  var lx=L+2,ly=24;[['#9dc3e6','업무 기록 건수','bar'],['#1f4e79','완료 건수','bar'],['#c55a11','일평균 건수','line']].forEach(function(z){
+  var lx=L+2,ly=24;[['#9dc3e6','업무 건수','bar'],['#1f4e79','완료 건수','bar'],['#c55a11','일평균 건수','line']].forEach(function(z){
     if(z[2]==='bar'){x.fillStyle=z[0];x.fillRect(lx,ly-3,9,6)}else{x.strokeStyle=z[0];x.lineWidth=1.2;x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+10,ly);x.stroke();x.fillStyle=z[0];x.beginPath();x.arc(lx+5,ly,1.8,0,7);x.fill()}
     txt(x,z[1],lx+13,ly,{sz:5.8});font(x,5.8);lx+=13+x.measureText(z[1]).width+9});
   var me=Math.max.apply(null,W.map(function(w){return w.entries}).concat([1]))*1.3,ma=Math.max.apply(null,W.map(function(w){return w.avg}).concat([0.5]))*1.6;
@@ -84,8 +86,8 @@ function chartWeek(M){
     var t=w.avg.toFixed(1);font(x,6);var tw=x.measureText(t).width;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(X+4,Y-10,tw+3,8);txt(x,t,X+5.5,Y-6,{sz:6,color:'#c55a11'})});
   return K}
 function chartStatus(M){
-  var K=cv(518,80),x=K.x,ord=['완료','위임','진행 중','보류','미완료'],t=M.tot||1,L=6,Rr=512,left=L;
-  title(x,'업무 항목 상태 분포 (달성률 = (완료+위임) ÷ 전체, 진행 중·보류·미완료 포함)',7.5);
+  var K=cv(518,80),x=K.x,ord=['완료','위임','진행 중','보류','진행 전'],t=M.tot||1,L=6,Rr=512,left=L;
+  title(x,'업무 상태 분포 (월말 기준 · 달성률 = (완료+위임) ÷ 이달 진행된 업무 전체)',7.5);
   ord.forEach(function(k){var v=M.c[k]||0;if(!v)return;var w=(Rr-L)*v/t;x.fillStyle=STCOL[k];x.fillRect(left,22,w,26);
     if(v/t>0.05)txt(x,k+' '+v+'건('+pct(v,t)+'%)',left+w/2,35,{sz:6.5,align:'center',color:(k==='완료'||k==='위임')?'#fff':'#222'});left+=w});
   var items=ord.filter(function(k){return M.c[k]}).map(function(k){return {k:k,t:k+' '+M.c[k]}});font(x,6);
@@ -120,15 +122,15 @@ function build(ym){
   var top=ORDER.filter(function(k){return M.cat[k]}).sort(function(p,q){return M.cat[q]-M.cat[p]}).slice(0,3);
   var doneT=M.tasks.filter(function(t){return t.done}).sort(function(p,q){return q.done-p.done||p.dates[0].localeCompare(q.dates[0])});
   var lo=M.tasks.filter(function(t){return !S.isDone({status:t.status})});
-  var sum=[{t:'업무 기록 '+M.tot+'건 중 완료 '+M.c.done+'건(위임 '+M.c['위임']+'건 포함), 달성률 '+M.rate+'%. 진행 중 '+M.c['진행 중']+'건 · 보류 '+M.c['보류']+'건 · 미완료 '+M.c['미완료']+'건'},
+  var sum=[{t:'이달 진행된 업무 '+M.tot+'건 중 완료 '+M.c.done+'건(위임 '+M.c['위임']+'건 포함), 달성률 '+M.rate+'%. 진행 중 '+M.c['진행 중']+'건 · 보류 '+M.c['보류']+'건 · 진행 전 '+M.c['진행 전']+'건'+(M.nDone?', 완료 업무 평균 소요 '+durTxt(M.avgH):'')},
     {t:'분류별로는 '+top.map(function(k){return k+' '+M.cat[k]+'건('+pct(M.cat[k],M.tot)+'%)'}).join(', ')+' 순으로 많았음'}];
   if(doneT.length)sum.push({t:'주요 완료: '+doneT.slice(0,3).map(function(t){return t.text}).join(', '),src:doneT.slice(0,3).map(function(t){return md(t.last)}).join(', ')});
   if(lo.length)sum.push({t:'다음 달로 이어지는 업무 '+lo.length+'건: '+lo.slice(0,3).map(function(t){return t.text}).join(', ')+(lo.length>3?' 외':'')});
   body+=D.table([7.27],[{cells:[{c:bullets(sum,8.2,'▪'),fill:LIGHT}]}],{border:{color:BLUE,sz:8,inside:false},mar:[90,90,140,140]});
   body+=P({t:'',sz:4});
   var rs=M.grp['연구지원'];
-  var kpis=[[M.rd.length+'일','근무일수','평일 '+M.bd+'일 중 기록일'],[M.tot+'건','업무 기록 건수','일평균 '+(M.rd.length?(M.tot/M.rd.length).toFixed(1):'0')+'건'],
-    [M.uniq+'건','고유 업무 수','동일 업무 반복 기재 통합'],[M.rate+'%','달성률','(완료+위임) '+M.c.done+' ÷ 전체 '+M.tot],[pct(rs,M.tot)+'%','연구지원 비중','중기부·산자부·공통 '+rs+'건']];
+  var kpis=[[M.rd.length+'일','근무일수','평일 '+M.bd+'일 중 기록일'],[M.tot+'건','업무 건수','이달 진행된 업무 (한 건 = 한 업무)'],
+    [M.nDone?durTxt(M.avgH):'-','평균 소요','완료 업무의 시작→완료'],[M.rate+'%','달성률','(완료+위임) '+M.c.done+' ÷ 전체 '+M.tot],[pct(rs,M.tot)+'%','연구지원 비중','중기부·산자부·공통 '+rs+'건']];
   body+=D.table([1.454,1.454,1.454,1.454,1.454],[{cells:kpis.map(function(k){return {c:P({t:k[0],sz:15,b:1,color:NAVY},{align:'c'})+P({t:k[1],sz:7.8,b:1,color:'333333'},{align:'c'}),fill:'ffffff'}})},
     {cells:kpis.map(function(k){return {c:cellP(k[2],{sz:6.8,color:'777777',align:'c'}),fill:'f8f8f8'}})}],{border:{color:'bfbfbf',sz:4},mar:[50,40,40,40]});
   // 3. 업무 통계
@@ -160,8 +162,8 @@ function build(ym){
   // 6. 집계 기준 및 비고
   body+=section('6. 집계 기준 및 비고',5);
   var notes=['근무일수: 평일 '+M.bd+'일 중 업무 기록이 있는 날 '+M.rd.length+'일 기준 (공휴일은 따로 구분하지 않음).',
-    '업무 기록 건수: 일자별 업무 항목을 합산. 여러 날 이어진 업무는 일수만큼 집계. 고유 업무 수는 같은 문구를 하나로 통합한 값.',
-    '달성률: (완료 + 위임) ÷ 전체. 진행 중·보류·미완료(상태 빈칸 포함)도 전체에 포함. 위임은 완료로 계산.',
+    '업무 건수: 업무 한 건을 하나로 셈. 여러 날 이어진 업무도 1건이며, 이달에 하루라도 열려 있던(진행된) 업무를 모두 포함.',
+    '달성률: (완료 + 위임) ÷ 전체. 전체 = 이달 진행된 업무, 완료 = 이달 안에 완료·위임 처리된 업무. 진행 중·보류·진행 전도 전체에 포함.',
     '분류: 앱에서 고른 대분류 6개 기준. 연구지원 = 중기부과제 + 산자부과제 + 공통.',
     'Work Reporter 앱에 저장된 '+M.y+'년 '+M.m+'월 기록만으로 '+dot(td)+'에 작성.'];
   body+=D.table([7.27],[{cells:[{c:notes.map(function(t){return P({t:'※ '+t,sz:6.8,color:'777777'},{ind:8,after:1})}).join('')}]}],{border:null,mar:[0,0,0,0]});

@@ -1,23 +1,20 @@
-/* Work Reporter — 데이터·계산 (화면과 분리) */
+/* Work Reporter v11 — 데이터·계산 (업무 한 건 = 기록 한 개)
+   새 저장 키: workreporter.v3  (예전 키 workreporter.v1은 읽기만 하고 절대 고치지 않음 → 되돌림용 원본) */
 (function(g){
 'use strict';
 
 /* ===== 설정 ===== */
-// 달성률 계산 방식 (확정: 'all')
-//  'all'         : 완료 ÷ 전체 (진행 중·보류·미완료·빈 상태 모두 분모에 포함)  ← 현재
-//  'excludeHold' : 완료 ÷ (전체 − 보류)
-//  'weighted'    : (완료 + 진행 중의 진행률 합) ÷ 전체
+// 달성률 = (완료 + 위임) ÷ 전체   · 전체 = 그 기간에 열려 있던(진행된) 업무 수
 var RATE_MODE='all';
-
-var KEY='workreporter.v1', OLD_KEY='worklog.v1';
+var KEY='workreporter.v3', KEY1='workreporter.v1', OLD_KEY='worklog.v1';
 var CATS=['사무업무 지원','경영업무 지원','중기부과제','산자부과제','공통','학습·회의·기타'];
 var SHORT={'사무업무 지원':'사무','경영업무 지원':'경영업무','중기부과제':'중기부','산자부과제':'산자부','공통':'공통','학습·회의·기타':'학습·회의·기타'};
-var COLOR={'사무업무 지원':'#A3ABBA','경영업무 지원':'#7C93FF','중기부과제':'#3FBFB0','산자부과제':'#A08BFF','공통':'#FF8FB1','학습·회의·기타':'#86C46A'}; // 진한색(줄·점)
-var TINT={'사무업무 지원':'#252B36','경영업무 지원':'#1E2648','중기부과제':'#123230','산자부과제':'#2A2347','공통':'#3A1E2B','학습·회의·기타':'#1C3220'}; // 다크용 틴트 배경
-var STATUSES=['완료','위임','진행 중','보류','미완료']; // 위임 = 완료로 계산
-function isDone(e){return e.status==='완료'||e.status==='위임'}
-var SLOTS=['오전','오후'];
-// Work Writer 9분류 -> 대분류 6개
+var COLOR={'사무업무 지원':'#A3ABBA','경영업무 지원':'#7C93FF','중기부과제':'#3FBFB0','산자부과제':'#A08BFF','공통':'#FF8FB1','학습·회의·기타':'#86C46A'};
+var TINT={'사무업무 지원':'#252B36','경영업무 지원':'#1E2648','중기부과제':'#123230','산자부과제':'#2A2347','공통':'#3A1E2B','학습·회의·기타':'#1C3220'};
+var STATUSES=['진행 전','진행 중','보류','위임','완료'];
+var GROUPS=['진행 중','진행 전','보류','위임','완료'];
+function isDone(e){var t=e.status!=null?e.status:e.s;return t==='완료'||t==='위임'}
+var SLOTS=['오전','오후'],SLOT_TIME={'오전':'09:00','오후':'14:00'};
 var SUBMAP={'연구지원·중기부(TIPS)':'중기부과제','연구지원·산자부':'산자부과제','연구지원·공통(RCMS 등)':'공통',
  '회계·세무(기장)':'경영업무 지원','재무·자금':'경영업무 지원','인사·급여':'경영업무 지원',
  '행사·대외지원':'사무업무 지원','사무·총무':'사무업무 지원','학습·회의·기타':'학습·회의·기타'};
@@ -25,74 +22,174 @@ var SUBMAP={'연구지원·중기부(TIPS)':'중기부과제','연구지원·산
 /* ===== 날짜 ===== */
 function pad(n){return (n<10?'0':'')+n}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function parse(s){var p=String(s).slice(0,10).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return ymd(d)}
 function monday(s){var d=parse(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)}
 function today(){return ymd(new Date())}
+function nowHM(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())}
 function isWeekend(s){var w=parse(s).getDay();return w===0||w===6}
 function nextWorkday(s){var d=addDays(s,1);while(isWeekend(d))d=addDays(d,1);return d}
-function normDate(v){v=String(v||'').trim();var m=v.match(/^(\d{4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/)||v.match(/^(\d{4})(\d{2})(\d{2})$/);
+function prevWorkday(s,n){var d=s;for(var i=0;i<(n||1);i++){d=addDays(d,-1);while(isWeekend(d))d=addDays(d,-1)}return d}
+function normDate(v){v=String(v||'').trim();var m=v.match(/^(\d{4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/)||v.match(/^(\d{4})(\d{2})(\d{2})/);
   if(!m)return null;var d=new Date(+m[1],+m[2]-1,+m[3]);return d.getMonth()===+m[2]-1?ymd(d):null}
+// 'YYYY-MM-DDTHH:MM' 로 맞춤 (날짜만 있으면 defTime)
+function normDT(v,defTime){v=String(v||'').trim();if(!v)return '';var dd=normDate(v);if(!dd)return '';
+  var t=v.slice(8).match(/(\d{1,2}):(\d{2})/);return dd+'T'+(t?pad(+t[1])+':'+t[2]:(defTime||'09:00'))}
+function dOf(dt){return dt?String(dt).slice(0,10):''}
+function hoursBetween(a,b){if(!a||!b)return 0;var A=new Date(a.replace('T',' ').replace(/-/g,'/')),B=new Date(b.replace('T',' ').replace(/-/g,'/'));return Math.max(0,(B-A)/36e5)}
 
 /* ===== 저장 ===== */
-var db={version:2,entries:[],notes:{}};
+var db=fresh();
+function fresh(){return {version:3,items:[],notes:{},legacySeen:{},notesSeen:{},migratedAt:'',migratedCount:0,migratedRows:0}}
+function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function load(){
-  try{var j=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(j&&Array.isArray(j.entries)){db=j;db.notes=db.notes||{};db.entries.forEach(fix);return}
-    var o=JSON.parse(localStorage.getItem(OLD_KEY)||'null'); // 1차 시안 데이터 옮기기
-    if(o&&Array.isArray(o.entries)){db={version:2,entries:o.entries,notes:{}};db.entries.forEach(fix);save()}
-  }catch(e){}
+  var j=read(KEY);
+  if(j&&Array.isArray(j.items)){db=j;['notes','legacySeen','notesSeen'].forEach(function(k){db[k]=db[k]||{}});db.items.forEach(fixItem)}
+  else db=fresh();
+  migrate();
 }
-function fix(e){
-  if(!e.status)e.status=e.done?'완료':'미완료';
-  if(STATUSES.indexOf(e.status)<0)e.status=mapStatus(e.status).status;
-  e.done=isDone(e);
-  if(SLOTS.indexOf(e.slot)<0)e.slot='오전';
-  if(CATS.indexOf(e.cat)<0)e.cat=mapCat(e.cat,e.sub).cat;
+/* 예전 기록(workreporter.v1) → 새 기록. 원본은 그대로 두고, 이미 옮긴 줄(id)은 다시 옮기지 않음 (여러 번 열어도 중복 없음) */
+function migrate(){
+  var old=read(KEY1);
+  if(!(old&&Array.isArray(old.entries))){var o2=read(OLD_KEY);old=o2&&Array.isArray(o2.entries)?{entries:o2.entries,notes:{}}:null}
+  if(!old)return 0;
+  // 시각은 그날 모든 줄을 기준으로 매김(이미 옮긴 줄 포함) → 몇 번을 돌려도 같은 시각
+  var rows=prepRows(old.entries.map(function(e,i){if(!e)return null;return {date:e.date,text:e.text,cat:e.cat,sub:e.sub,status:e.status,done:e.done===true?'1':'',progress:e.progress,slot:e.slot,
+    order:e.order,createdAt:e.createdAt,sample:e.sample,lid:String(e.id||(e.date+'|'+e.text+'|'+e.cat)),idx:i}}).filter(Boolean),false);
+  var r={added:0,merged:0,dup:0,updated:0},n0=0;
+  rows.forEach(function(x){if(db.legacySeen[x.lid])return;db.legacySeen[x.lid]=1;n0++;absorb(x,r)});
+  var nn=0;Object.keys(old.notes||{}).forEach(function(dd){if(db.notesSeen[dd])return;db.notesSeen[dd]=1;if(!db.notes[dd]&&norm(old.notes[dd])){db.notes[dd]=old.notes[dd];nn++}});
+  if(n0||nn||!db.migratedAt){if(!db.migratedAt)db.migratedAt=new Date().toISOString();db.migratedCount=(db.migratedCount||0)+r.added;db.migratedRows=(db.migratedRows||0)+n0;save()}
+  return r.added;
+}
+/* ===== 예전 줄 → 업무 (같은 업무는 한 건으로 합치기) =====
+   같은 업무 = 업무명(공백 정리·영문 대소문자 무시) + 대분류가 같고,
+   앞 건이 아직 안 끝났고(완료·위임 전), 마지막 기록일로부터 MERGE_GAP일 안에 다시 나온 줄.
+   이미 끝난 뒤 같은 이름이 또 나오면 새 건(반복 업무: 주간회의 등). */
+var MERGE_GAP=14;
+// 같은 날 같은 시간대 안에서 원래 순서대로 1시간씩: 오전 09·10·11·12시, 오후 14·15…23시. 넘치면 그 시간대 안에서 고르게 나눔
+var SLOT_WIN={'오전':[540,240],'오후':[840,600]};
+function hm(m){return pad(Math.floor(m/60))+':'+pad(m%60)}
+function prepRows(list,isImport){
+  var out=[];list.forEach(function(r,i){var date=normDate(r.date),txt=norm(r.text);if(!date||!txt)return;
+    var c=mapCat(r.cat,r.sub),st=mapStatus(r.status,r.done,r.progress),slot=/오후|pm/i.test(r.slot)?'오후':'오전';
+    out.push({date:date,title:txt,cat:c.cat,sub:c.sub,s:st.status,p:isDone(st)?100:(st.progress||0),slot:slot,order:+r.order||0,idx:r.idx!=null?r.idx:i,
+      createdAt:r.createdAt,sample:r.sample===true||r.sample==='1',lid:r.lid,note:r.note})});
+  out.sort(function(a,b){return a.date.localeCompare(b.date)||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)||a.order-b.order||a.idx-b.idx});
+  var g={};out.forEach(function(x){var k=x.date+x.slot;(g[k]=g[k]||[]).push(x)});
+  Object.keys(g).forEach(function(k){var L=g[k],w=SLOT_WIN[L[0].slot],step=Math.min(60,Math.floor(w[1]/L.length));
+    L.forEach(function(x,i){x.dt=x.date+'T'+hm(w[0]+i*step)})});
+  return out;
+}
+function tkey(title,cat){return norm(title).toLowerCase()+'|'+cat}
+function lastD(it){var h=it.hist||[];return h.length?h[h.length-1].d:startD(it)}
+function gapDays(a,b){return Math.round((parse(b)-parse(a))/864e5)}
+function absorb(x,r){
+  var k=tkey(x.title,x.cat),cs=db.items.filter(function(it){return tkey(it.title,it.cat)===k});
+  // 1) 이미 그날 기록이 있는 같은 업무 → 중복 (다시 가져와도 늘지 않음)
+  for(var i=0;i<cs.length;i++){var c=cs[i];if(startD(c)===x.date||(c.hist||[]).some(function(h){return h.d===x.date})){
+    if(isDone(x)&&!isDone(c)&&x.date>=lastD(c)){c.preDone={p:c.progress,s:c.status};c.status=x.s;c.progress=100;c.doneAt=x.dt<c.start?c.start:x.dt;delete c.until;touch(c,x.date);r.updated++}
+    else r.dup++;return c}}
+  // 2) 아직 안 끝난 같은 업무가 MERGE_GAP일 안에 있으면 이어 붙임
+  var open=cs.filter(function(c){return !isDone(c)&&lastD(c)<x.date&&gapDays(lastD(c),x.date)<=MERGE_GAP}).sort(function(a,b){return lastD(b).localeCompare(lastD(a))})[0];
+  if(open){var pp=open.progress,ps=open.status,dn=isDone(x),p=dn?100:Math.max(pp,x.p),s=x.s;
+    if(s==='진행 전'&&p>0)s='진행 중';
+    open.status=s;open.progress=p;open.hist.push({d:x.date,p:p,s:s});
+    if(dn){open.preDone={p:pp,s:ps};open.doneAt=x.dt;delete open.until}else if('until' in open)open.until=x.date;
+    if(x.lid){open.legacyIds=open.legacyIds||(open.legacyId?[open.legacyId]:[]);open.legacyIds.push(x.lid)}
+    r.merged++;return open}
+  // 3) 새 건
+  var it={id:uid(),title:x.title,cat:x.cat,status:x.s,progress:x.p,start:x.dt,due:'',doneAt:isDone(x)?x.dt:'',memo:'',
+    hist:[{d:x.date,p:x.p,s:x.s}],createdAt:x.createdAt||new Date().toISOString(),slot:x.slot};
+  if(x.sub)it.sub=x.sub;if(!isDone(it))it.until=x.date;if(x.sample)it.sample=true;if(x.lid)it.legacyId=x.lid;if(x.order)it.order=x.order;
+  db.items.push(it);r.added++;return it;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
-function dkey(e){return e.date+'|'+norm(e.text).toLowerCase()+'|'+e.cat}
-function sortFn(a,b){return a.date.localeCompare(b.date)||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)||(a.order||0)-(b.order||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
-function byDate(s){return db.entries.filter(function(e){return e.date===s}).sort(sortFn)}
-function range(a,b){return db.entries.filter(function(e){return e.date>=a&&e.date<=b}).sort(sortFn)}
-function get(id){for(var i=0;i<db.entries.length;i++)if(db.entries[i].id===id)return db.entries[i]}
-function exists(e,skipId){return db.entries.some(function(x){return x.id!==skipId&&dkey(x)===dkey(e)})}
-
-function add(o){
-  var e={id:uid(),date:o.date,text:norm(o.text),cat:CATS.indexOf(o.cat)>=0?o.cat:'공통',status:o.status||'미완료',slot:o.slot||'오전',createdAt:new Date().toISOString()};
-  if(o.sub)e.sub=norm(o.sub);if(o.progress)e.progress=o.progress;
-  if(!e.text)return {error:'empty'};if(exists(e))return {error:'dup'};
-  e.done=isDone(e);e.order=byDate(e.date).length+1;db.entries.push(e);save();return {entry:e};
+function ikey(it){return dOf(it.start)+'|'+norm(it.title).toLowerCase()+'|'+it.cat}
+function keyMap(skip){var m={};db.items.forEach(function(x){if(x.id!==skip)m[ikey(x)]=x});return m}
+function fixItem(it){
+  if(STATUSES.indexOf(it.status)<0)it.status=mapStatus(it.status).status;
+  if(CATS.indexOf(it.cat)<0)it.cat=mapCat(it.cat,it.sub).cat;
+  it.progress=Math.max(0,Math.min(100,Math.round(+it.progress||0)));
+  if(!Array.isArray(it.hist)||!it.hist.length)it.hist=[{d:dOf(it.start),p:it.progress,s:it.status}];
+  if(isDone(it)&&!it.doneAt)it.doneAt=it.start;if(!isDone(it))it.doneAt='';
 }
-function update(id,patch){
-  var e=get(id);if(!e)return null;var copy=JSON.parse(JSON.stringify(e));
-  Object.keys(patch).forEach(function(k){copy[k]=patch[k]});copy.text=norm(copy.text);
-  if(!copy.text)return {error:'empty'};if(exists(copy,id))return {error:'dup'};
-  if(copy.status!=='진행 중')delete copy.progress;if(!copy.sub)delete copy.sub;
-  copy.done=isDone(copy);Object.keys(e).forEach(function(k){delete e[k]});Object.keys(copy).forEach(function(k){e[k]=copy[k]});save();return {entry:e};
+/* ===== 조회 ===== */
+function items(){return db.items}
+function get(id){for(var i=0;i<db.items.length;i++)if(db.items[i].id===id)return db.items[i]}
+function startD(it){return dOf(it.start)}
+// 끝난 날: 완료·위임 = 완료일, 예전 미완료 줄 = 그날, 진행 중인 건 = 오늘(아직 안 끝남)
+function endD(it){if(isDone(it))return dOf(it.doneAt)||startD(it);if(it.until)return it.until;var t=today(),s=startD(it);return s>t?s:t}
+function inRange(it,a,b){return startD(it)<=b&&endD(it)>=a}
+function sortFn(a,b){return String(a.start).localeCompare(String(b.start))||(a.order||0)-(b.order||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
+function active(a,b){b=b||a;return db.items.filter(function(it){return inRange(it,a,b)}).sort(sortFn)}
+// d날 기준 상태·진행률 (기록 이력에서)
+function at(it,dd){var h=it.hist||[],r=null;for(var i=0;i<h.length;i++)if(h[i].d<=dd)r=h[i];
+  if(isDone(it)&&dOf(it.doneAt)<=dd)return {s:it.status,p:it.progress};
+  if(!r)return {s:'진행 전',p:0};if(r===h[h.length-1]&&!isDone(it))return {s:it.status,p:it.progress};return {s:r.s,p:r.p}}
+function touched(it,dd){return (it.hist||[]).some(function(h){return h.d===dd})||startD(it)===dd||(isDone(it)&&dOf(it.doneAt)===dd)}
+function spentH(it){return hoursBetween(it.start,isDone(it)?it.doneAt:(today()+'T'+nowHM()))}
+/* 기간 집계: 전체 = 기간에 열려 있던 업무, 완료 = 기간 끝에 완료·위임 상태(=기간 안에 완료) */
+function stats(a,b){
+  var list=active(a,b),c={total:list.length,done:0};STATUSES.forEach(function(s){c[s]=0});
+  var prev=addDays(a,-1),gain=0,moved=0,doneH=[],cat=CATS.map(function(k){return {cat:k,total:0,done:0}});
+  list.forEach(function(it){var e=at(it,b),f=startD(it)>prev?{p:0}:at(it,prev);c[e.s]++;var dn=e.s==='완료'||e.s==='위임';if(dn)c.done++;
+    var gp=Math.max(0,e.p-f.p);gain+=gp;if(gp>0)moved++;if(dn&&isDone(it))doneH.push(spentH(it));
+    var k=cat[CATS.indexOf(it.cat)];k.total++;if(dn)k.done++});
+  var avgH=doneH.length?doneH.reduce(function(s,x){return s+x},0)/doneH.length:0;
+  return {list:list,c:c,rate:list.length?Math.round(c.done*100/list.length):0,gain:gain,moved:moved,avgH:avgH,nDone:doneH.length,byCat:cat};
 }
-function remove(id){db.entries=db.entries.filter(function(e){return e.id!==id});save()}
-function toggle(id){var e=get(id);if(!e)return;if(isDone(e)){e.status=e.prevStatus||'미완료';delete e.prevStatus}else{e.prevStatus=e.status;e.status='완료'}
-  if(e.status!=='진행 중')delete e.progress;e.done=isDone(e);save();return e}
-function carry(id){ // 내일(다음 근무일)로 넘기기
-  var e=get(id);if(!e)return null;var to=nextWorkday(e.date);
-  var r=add({date:to,text:e.text,cat:e.cat,sub:e.sub,slot:'오전',status:isDone(e)?'미완료':e.status,progress:e.progress});
-  e.carried=to;save();return {to:to,dup:r.error==='dup'};
-}
-function note(date,v){if(v===undefined)return db.notes[date]||'';if(norm(v))db.notes[date]=v;else delete db.notes[date];save()}
-
-/* ===== 계산 ===== */
-function rate(list){
-  var t=list.length,d=0,hold=0,w=0;
-  list.forEach(function(e){if(isDone(e)){d++;w+=1}else if(e.status==='보류')hold++;else if(e.status==='진행 중')w+=(e.progress||0)/100});
-  if(RATE_MODE==='excludeHold')return t-hold?Math.round(d*100/(t-hold)):0;
-  if(RATE_MODE==='weighted')return t?Math.round(w*100/t):0;
-  return t?Math.round(d*100/t):0;
-}
-function counts(list){var c={total:list.length,done:0};STATUSES.forEach(function(s){c[s]=0});list.forEach(function(e){c[e.status]++;if(isDone(e))c.done++});return c}
+function rate(list){var t=list.length,d=list.filter(isDone).length;return t?Math.round(d*100/t):0}
 function byCat(list){var m=CATS.map(function(c){return {cat:c,total:0,done:0}});list.forEach(function(e){var k=m[CATS.indexOf(e.cat)];k.total++;if(isDone(e))k.done++});return m}
+function touchDays(a,b){var r={};db.items.forEach(function(it){(it.hist||[]).forEach(function(h){if(h.d>=a&&h.d<=b)r[h.d]=1});if(isDone(it)){var x=dOf(it.doneAt);if(x>=a&&x<=b)r[x]=1}});return Object.keys(r).sort()}
+
+/* ===== 기록 바꾸기 ===== */
+function touch(it,dd){var h=it.hist=it.hist||[],i;for(i=0;i<h.length;i++)if(h[i].d===dd){h[i].p=it.progress;h[i].s=it.status;return}
+  h.push({d:dd,p:it.progress,s:it.status});h.sort(function(x,y){return x.d.localeCompare(y.d)})}
+function add(o){
+  var st=STATUSES.indexOf(o.status)>=0?o.status:'진행 전',p=Math.max(0,Math.min(100,+o.progress||0));
+  var start=normDT(o.start)||(today()+'T'+nowHM());
+  var it={id:uid(),title:norm(o.title),cat:CATS.indexOf(o.cat)>=0?o.cat:'공통',status:st,progress:p,start:start,due:normDT(o.due,'17:30'),doneAt:'',memo:o.memo||'',hist:[],createdAt:new Date().toISOString()};
+  if(o.sub&&norm(o.sub))it.sub=norm(o.sub);
+  if(!it.title)return {error:'empty'};if(keyMap()[ikey(it)])return {error:'dup'};
+  if(p>=100&&st!=='위임'){it.status='완료';it.progress=100}else if(p>0&&st==='진행 전')it.status='진행 중';
+  if(isDone(it))it.doneAt=normDT(o.doneAt)||start;
+  touch(it,startD(it));db.items.push(it);save();return {item:it};
+}
+/* patch: title, cat, sub, status, progress, start, due, doneAt, memo · when = 기록 시각(기본 지금) */
+function update(id,patch,when){
+  var it=get(id);if(!it)return null;var c=JSON.parse(JSON.stringify(it)),pS=c.status,pP=c.progress,wasDone=isDone(c);
+  when=normDT(when)||(today()+'T'+nowHM());
+  ['title','cat','sub','memo'].forEach(function(k){if(k in patch)c[k]=k==='memo'?String(patch[k]||''):norm(patch[k])});
+  if('start' in patch)c.start=normDT(patch.start)||c.start;if('due' in patch)c.due=normDT(patch.due,'17:30');
+  if('status' in patch&&STATUSES.indexOf(patch.status)>=0)c.status=patch.status;
+  if('progress' in patch)c.progress=Math.max(0,Math.min(100,Math.round(+patch.progress||0)));
+  var sC=c.status!==pS,pC=c.progress!==pP;
+  var pre=wasDone&&!isDone(c)?preOf(it):null;
+  if(sC){if(c.status==='완료')c.progress=100;else if(c.status==='진행 전')c.progress=0;else if(pre&&!('progress' in patch&&pC))c.progress=pre.p;else if(!isDone(c)&&c.progress>=100)c.progress=pre?pre.p:0}
+  else if(pC){if(c.progress>=100){c.progress=100;if(c.status!=='위임')c.status='완료'}
+    else if(isDone(c)){c.status=c.progress>0?'진행 중':'진행 전'}
+    else if(c.progress>0&&c.status==='진행 전')c.status='진행 중';
+    else if(c.progress===0&&c.status==='진행 중')c.status='진행 전'}
+  if(isDone(c)){if(!wasDone){c.doneAt=when;c.preDone={p:pP,s:pS}}if(patch.doneAt&&normDT(patch.doneAt))c.doneAt=normDT(patch.doneAt);if(c.doneAt<c.start)c.doneAt=c.start}else c.doneAt='';
+  if(!c.sub)delete c.sub;
+  if(!c.title)return {error:'empty'};if(keyMap(id)[ikey(c)])return {error:'dup'};
+  if(!isDone(c))delete c.preDone;
+  if(sC||pC){delete c.until;if(isDone(c)&&!wasDone)delete c.prevStatus;touch(c,isDone(c)?dOf(c.doneAt):dOf(when))}
+  Object.keys(it).forEach(function(k){delete it[k]});Object.keys(c).forEach(function(k){it[k]=c[k]});save();return {item:it};
+}
+function bump(id,delta,when){var it=get(id);if(!it)return null;return update(id,{progress:it.progress+delta},when)}
+/* 다시 열 때 돌아갈 값: 완료 직전 진행률·상태 (없으면 진행 기록에서 완료 전 마지막 값, 그것도 없으면 0% 진행 전) */
+function preOf(it){var d=it.preDone;if(d&&!isDone(d)&&d.p<100)return {p:Math.max(0,+d.p||0),s:STATUSES.indexOf(d.s)>=0?d.s:(d.p>0?'진행 중':'진행 전')};
+  var h=(it.hist||[]).filter(function(x){return !isDone(x)&&x.p<100});if(h.length){var l=h[h.length-1];return {p:l.p,s:l.s}}return {p:0,s:'진행 전'}}
+function toggle(id,when){var it=get(id);if(!it)return null;
+  if(isDone(it)){var pr=preOf(it),back=pr.s;if(back==='진행 전'&&pr.p>0)back='진행 중';return update(id,{status:back},when)}
+  var ps=it.status;var r=update(id,{status:'완료'},when);if(r&&r.item)r.item.prevStatus=ps,save();return r}
+function resume(id){var it=get(id);if(!it)return null;delete it.until;touch(it,today());save();return it} // 예전 줄 이어서 진행
+function remove(id){db.items=db.items.filter(function(e){return e.id!==id});save()}
+function note(date,v){if(v===undefined)return db.notes[date]||'';if(norm(v))db.notes[date]=v;else delete db.notes[date];save()}
 
 /* ===== 가져오기·내보내기 ===== */
 function mapCat(raw,sub){
@@ -107,16 +204,17 @@ function mapCat(raw,sub){
   if(/사무|총무|행사/.test(raw))return {cat:'사무업무 지원',sub:sub||raw};
   return {cat:'공통',sub:sub||raw};
 }
+// 새 상태 5개로: 미완료·빈 값 → 진행 전
 function mapStatus(s,done,prog){
   s=norm(s);var d=norm(done).toLowerCase(),p=parseInt(prog,10);
-  if(s==='위임')return {status:'위임'}; // done=1 이 함께 와도 위임 유지
+  if(s==='위임')return {status:'위임'};
   if(d&&/^(1|true|y|yes|o|완료|done)$/.test(d))return {status:'완료'};
   var m=s.match(/(\d{1,3})\s*%/);
-  if(s==='위임')return {status:'위임'}; // 위임은 따로 저장, 계산은 완료
   if(s==='완료'||/^100\s*%$/.test(s))return {status:'완료'};
-  if(/보류|미완·보류/.test(s))return {status:'보류'};
+  if(/보류|미완·보류/.test(s))return {status:'보류',progress:m?Math.min(99,+m[1]):(p>0&&p<100?p:undefined)};
+  if(/진행\s*전|시작\s*전|예정/.test(s))return {status:'진행 전'};
   if(/진행/.test(s)||m)return {status:'진행 중',progress:m?Math.min(99,+m[1]):(p>0&&p<100?p:undefined)};
-  return {status:'미완료'}; // 빈 값·미기재·미완 등
+  return {status:'진행 전'}; // 빈 값·미기재·미완료 등
 }
 function csvCell(v){v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function parseCSV(t){
@@ -128,42 +226,61 @@ function parseCSV(t){
   if(f!==''||row.length){row.push(f);rows.push(row)}
   return rows.filter(function(r){return r.some(function(x){return x.trim()!==''})});
 }
-var HEAD={date:['date','날짜','일자'],cat:['category','cat','대분류','분류','구분'],sub:['subcategory','sub','소분류'],text:['task','text','업무','업무내용','내용'],
-  done:['done','완료'],status:['status','상태','진행상태'],progress:['progress','진행률'],slot:['slot','시간대','오전오후'],note:['note','메모']};
+var HEAD={date:['date','날짜','일자'],cat:['category','cat','대분류','분류','구분'],sub:['subcategory','sub','소분류'],text:['task','text','업무','업무내용','내용','업무명','title'],
+  done:['done','완료'],status:['status','상태','진행상태'],progress:['progress','진행률'],slot:['slot','시간대','오전오후'],note:['note','메모(일자)','이슈'],
+  start:['start','시작','시작일시'],due:['due','마감','마감일시'],doneAt:['done_at','doneat','완료일시'],memo:['memo','메모'],history:['history','진행기록'],until:['until'],before_done:['before_done','완료전진행률']};
 function rowsFromCSV(t){
   var rows=parseCSV(t);if(rows.length<2)throw new Error('빈 파일이에요');
   var hd=rows[0].map(function(h){return norm(h).toLowerCase().replace(/\s/g,'')}),ix={};
   Object.keys(HEAD).forEach(function(k){ix[k]=-1;HEAD[k].forEach(function(n){var p=hd.indexOf(n);if(p>=0&&ix[k]<0)ix[k]=p})});
-  if(ix.date<0||ix.text<0)throw new Error('date, task 열이 필요해요');
+  if((ix.date<0&&ix.start<0)||ix.text<0)throw new Error('date, task 열이 필요해요');
   return rows.slice(1).map(function(r){var o={};Object.keys(ix).forEach(function(k){o[k]=ix[k]>=0?(r[ix[k]]||''):''});return o});
 }
+function parseHist(s){return String(s||'').split(';').map(function(x){var m=x.trim().match(/^(\d{4}-\d{2}-\d{2}):(\d{1,3})(?::(.+))?$/);return m?{d:m[1],p:+m[2],s:STATUSES.indexOf(m[3])>=0?m[3]:''}:null}).filter(Boolean)}
+// 새 형식(항목) 한 개 → 업무
+function fromItem(x){
+  var title=norm(x.title!=null?x.title:(x.text!=null?x.text:x.task));var start=normDT(x.start)||normDT(x.date,SLOT_TIME[/오후|pm/i.test(x.slot)?'오후':'오전']);
+  if(!title||!start)return null;var c=mapCat(x.cat!=null?x.cat:x.category,x.sub||x.subcategory),s=STATUSES.indexOf(x.status)>=0?{status:x.status}:mapStatus(x.status,x.done,x.progress);
+  var p=x.progress!==''&&x.progress!=null&&!isNaN(+x.progress)?+x.progress:(s.progress||(isDone(s)?100:0));
+  var it={id:uid(),title:title,cat:c.cat,status:s.status,progress:Math.max(0,Math.min(100,Math.round(p))),start:start,due:normDT(x.due,'17:30'),doneAt:normDT(x.doneAt||x.done_at),memo:String(x.memo||''),
+    hist:Array.isArray(x.hist)?x.hist.filter(function(h){return h&&normDate(h.d)}).map(function(h){return {d:normDate(h.d),p:+h.p||0,s:STATUSES.indexOf(h.s)>=0?h.s:s.status}}):parseHist(x.history),createdAt:x.createdAt||new Date().toISOString()};
+  it.hist.forEach(function(h){if(!h.s)h.s=it.status});
+  if(c.sub)it.sub=c.sub;var u=normDate(x.until);if(u&&!isDone(it))it.until=u;if(x.sample===true||x.sample==='1')it.sample=true;if(x.slot)it.slot=/오후|pm/i.test(x.slot)?'오후':'오전';if(x.carried)it.carried=x.carried;if(x.legacyId)it.legacyId=x.legacyId;if(Array.isArray(x.legacyIds))it.legacyIds=x.legacyIds.slice();
+  var pd=x.preDone||(x.before_done?{p:+String(x.before_done).split(':')[0]||0,s:String(x.before_done).split(':')[1]||''}:null);if(pd&&isDone(it))it.preDone={p:+pd.p||0,s:STATUSES.indexOf(pd.s)>=0?pd.s:(pd.p>0?'진행 중':'진행 전')};
+  fixItem(it);return it;
+}
 function importText(text){
-  text=String(text).replace(/^\uFEFF/,'');var raw,notes={};
-  if(/^\s*[\[{]/.test(text)){var j=JSON.parse(text),arr=Array.isArray(j)?j:(j.entries||[]);if(j.notes)notes=j.notes;
-    raw=arr.map(function(e){return {date:e.date,text:e.text!=null?e.text:e.task,cat:e.cat!=null?e.cat:e.category,sub:e.sub||e.subcategory||'',
-      done:e.done===true?'1':'',status:e.status||'',progress:e.progress||'',slot:e.slot||'',createdAt:e.createdAt,sample:e.sample}})}
-  else raw=rowsFromCSV(text);
-  var keys={};db.entries.forEach(function(e){keys[dkey(e)]=e});
-  var r={added:0,dup:0,updated:0,bad:0,notes:0};
-  raw.forEach(function(x){
-    var date=normDate(x.date),txt=norm(x.text);if(!date||!txt){r.bad++;return}
-    var c=mapCat(x.cat,x.sub),s=mapStatus(x.status,x.done,x.progress);
-    var e={id:uid(),date:date,text:txt,cat:c.cat,status:s.status,slot:/오후|pm/i.test(x.slot)?'오후':'오전',createdAt:x.createdAt||new Date().toISOString()};
-    if(s.progress)e.progress=s.progress;if(c.sub)e.sub=c.sub;if(x.sample)e.sample=true;e.done=isDone(e);
-    if(x.note&&!db.notes[date]){db.notes[date]=x.note;r.notes++}
-    var k=dkey(e),old=keys[k];
-    if(old){r.dup++;if(isDone(e)&&!isDone(old)){old.status=e.status;old.done=true;delete old.progress;r.updated++}return}
-    e.order=(byDate(date).length)+1;keys[k]=e;db.entries.push(e);r.added++;
-  });
-  Object.keys(notes).forEach(function(d){if(!db.notes[d]&&normDate(d)){db.notes[d]=notes[d];r.notes++}});
+  text=String(text).replace(/^\uFEFF/,'');var list=[],rows=[],notes={},r={added:0,merged:0,dup:0,updated:0,bad:0,notes:0};
+  if(/^\s*[\[{]/.test(text)){var j=JSON.parse(text),arr;if(j&&j.notes)notes=j.notes;
+    if(j&&Array.isArray(j.items)){arr=j.items;arr.forEach(function(x){var it=fromItem(x);it?list.push(it):r.bad++})}
+    else{arr=Array.isArray(j)?j:(j.entries||[]);arr.forEach(function(e){var x={date:e.date,text:e.text!=null?e.text:e.task,cat:e.cat!=null?e.cat:e.category,sub:e.sub||e.subcategory||'',
+      done:e.done===true?'1':'',status:e.status||'',progress:e.progress||'',slot:e.slot||'',createdAt:e.createdAt,sample:e.sample,carried:e.carried};
+      if(e.title!=null||e.start){var it=fromItem(e);it?list.push(it):r.bad++}else{x.idx=rows.length;rows.push(x)}})}}
+  else rowsFromCSV(text).forEach(function(x){var it=x.start||x.history?fromItem({title:x.text,cat:x.cat,sub:x.sub,status:x.status,progress:x.progress,start:x.start||'',date:x.date,slot:x.start?'':x.slot,due:x.due,doneAt:x.doneAt,memo:x.memo,history:x.history,until:x.until,done:x.done,before_done:x.before_done})
+:null;
+    if(!it){if(x.start||x.history){r.bad++;return}rows.push({date:x.date,text:x.text,cat:x.cat,sub:x.sub,status:x.status,done:x.done,progress:x.progress,slot:x.slot,note:x.note,idx:rows.length});return}
+    list.push(it);var dd=dOf(it.start);if(x.note&&dd&&!db.notes[dd]){db.notes[dd]=x.note;r.notes++}});
+  // 예전 형식 줄: 날짜순으로 같은 업무를 한 건으로 합쳐 넣음
+  var pr=prepRows(rows,true);r.bad+=rows.length-pr.length;
+  pr.forEach(function(x){absorb(x,r);if(x.note&&!db.notes[x.date]){db.notes[x.date]=x.note;r.notes++}});
+  var keys=keyMap();
+  list.forEach(function(it){var k=ikey(it),old=keys[k];
+    if(old){r.dup++;if(isDone(it)&&!isDone(old)){old.status=it.status;old.progress=it.progress;old.doneAt=it.doneAt;delete old.until;touch(old,dOf(it.doneAt));r.updated++}return}
+    keys[k]=it;db.items.push(it);r.added++});
+  Object.keys(notes).forEach(function(dd){if(!db.notes[dd]&&normDate(dd)){db.notes[dd]=notes[dd];r.notes++}});
   save();return r;
 }
-function clean(e){var o={id:e.id,date:e.date,text:e.text,cat:e.cat,status:e.status,done:isDone(e),slot:e.slot,createdAt:e.createdAt};
-  if(e.sub)o.sub=e.sub;if(e.progress)o.progress=e.progress;if(e.carried)o.carried=e.carried;if(e.sample)o.sample=true;return o}
-function exportJSON(){return JSON.stringify({app:'work-reporter',version:2,exportedAt:new Date().toISOString(),rateMode:RATE_MODE,entries:db.entries.slice().sort(sortFn).map(clean),notes:db.notes},null,1)}
+function clean(it){var o={id:it.id,title:it.title,cat:it.cat,status:it.status,done:isDone(it),progress:it.progress,start:it.start,due:it.due||'',doneAt:it.doneAt||'',memo:it.memo||'',hist:it.hist,createdAt:it.createdAt};
+  ['sub','until','slot','carried','legacyId','legacyIds','preDone'].forEach(function(k){if(it[k])o[k]=it[k]});if(it.sample)o.sample=true;return o}
+function legacyRow(it){var h=+String(it.start).slice(11,13);return {id:it.id,date:startD(it),text:it.title,cat:it.cat,sub:it.sub,status:it.status==='진행 전'?'미완료':it.status,done:isDone(it),
+  progress:it.status==='진행 중'&&it.progress>0&&it.progress<100?it.progress:undefined,slot:it.slot||(h>=13?'오후':'오전'),createdAt:it.createdAt}}
+function exportJSON(){var l=db.items.slice().sort(sortFn);
+  return JSON.stringify({app:'work-reporter',version:3,exportedAt:new Date().toISOString(),rateMode:RATE_MODE,items:l.map(clean),notes:db.notes,entries:l.map(legacyRow)},null,1)}
+var CSV_HEAD='date,category,task,status,progress,slot,subcategory,done,start,due,done_at,memo,history,until,before_done';
 function exportCSV(){
-  var L=['date,category,task,status,progress,slot,subcategory,done'];
-  db.entries.slice().sort(sortFn).forEach(function(e){L.push([e.date,e.cat,e.text,e.status,e.progress||'',e.slot,e.sub||'',isDone(e)?1:0].map(csvCell).join(','))});
+  var L=[CSV_HEAD];
+  db.items.slice().sort(sortFn).forEach(function(it){var lr=legacyRow(it);
+    L.push([lr.date,it.cat,it.title,it.status,it.progress,lr.slot,it.sub||'',isDone(it)?1:0,it.start,it.due||'',it.doneAt||'',it.memo||'',(it.hist||[]).map(function(h){return h.d+':'+h.p+':'+h.s}).join(';'),it.until||'',it.preDone&&isDone(it)?it.preDone.p+':'+it.preDone.s:''].map(csvCell).join(','))});
   return '\uFEFF'+L.join('\r\n')+'\r\n';
 }
 
@@ -176,32 +293,49 @@ var SAMPLE={
  '공통':['업무 매뉴얼 초안 수정','팀 일정 공유','자료 보관함 정리'],
  '학습·회의·기타':['주간 팀 회의 메모 정리','업무 교육 자료 읽기','월간 회의 준비']
 };
-var TODAY_SAMPLE=[['거래처 견적서 취합','경영업무 지원','오전','완료'],['연구비 사용 내역 증빙 등록','중기부과제','오전','완료'],['비품 구매 요청 정리','사무업무 지원','오전','완료'],
- ['출장비 정산 서류 검토','산자부과제','오전','진행 중',50],['월말 전표 입력','경영업무 지원','오후','완료'],['업무 매뉴얼 초안 수정','공통','오후','완료'],
- ['과제 중간보고 자료 준비','중기부과제','오후','진행 중'],['사무실 배치 변경 견적 문의','사무업무 지원','오후','보류'],['주간 팀 회의 메모 정리','학습·회의·기타','오후','미완료']];
 var W=[['경영업무 지원',.3],['중기부과제',.26],['산자부과제',.18],['공통',.12],['사무업무 지원',.09],['학습·회의·기타',.05]];
 function pickCat(x){for(var i=0;i<W.length;i++){if(x<W[i][1])return W[i][0];x-=W[i][1]}return W[0][0]}
 function addSample(){
   var seed=11,rnd=function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
-  var end=today(),start=addDays(monday(end),-35),n=0,keys={};db.entries.forEach(function(e){keys[dkey(e)]=1});
-  var push=function(e){if(keys[dkey(e)])return;keys[dkey(e)]=1;e.id=uid();e.createdAt=new Date().toISOString();e.sample=true;e.done=isDone(e);db.entries.push(e);n++};
-  for(var s=start;s<=end;s=addDays(s,1)){
-    if(isWeekend(s))continue;
-    if(s===end){TODAY_SAMPLE.forEach(function(t,i){var e={date:s,text:t[0],cat:t[1],slot:t[2],status:t[3],order:i+1};if(t[4])e.progress=t[4];push(e)});
-      if(!db.notes[s])db.notes[s]='출장비 영수증 1건 미제출 → 내일 오전 확인\n중간보고 자료 내일 마감';continue}
-    var cnt=4+Math.floor(rnd()*5);
-    for(var i=0;i<cnt;i++){var c=pickCat(rnd()),arr=SAMPLE[c],t=arr[Math.floor(rnd()*arr.length)],x=rnd();
-      var st=x<0.68?'완료':x<0.72?'위임':x<0.85?'진행 중':x<0.93?'보류':'미완료',e={date:s,text:t,cat:c,slot:i<cnt/2?'오전':'오후',status:st,order:i+1};
-      if(st==='진행 중'&&rnd()<0.5)e.progress=[25,50,75][Math.floor(rnd()*3)];push(e)}
-  }
+  var td=today(),from=addDays(monday(td),-35),n=0,keys=keyMap();
+  var push=function(it){it.id=uid();it.createdAt=new Date().toISOString();it.sample=true;if(keys[ikey(it)])return;keys[ikey(it)]=it;db.items.push(it);n++};
+  var T=function(dd,h){return dd+'T'+h};
+  for(var s=from;s<td;s=addDays(s,1)){if(isWeekend(s))continue;
+    var cnt=3+Math.floor(rnd()*3);
+    for(var i=0;i<cnt;i++){var c=pickCat(rnd()),arr=SAMPLE[c],title=arr[Math.floor(rnd()*arr.length)],x=rnd();
+      var hh=pad(9+Math.floor(rnd()*7))+':'+(rnd()<.5?'00':'30'),len=x<.55?0:x<.85?1+Math.floor(rnd()*3):3+Math.floor(rnd()*4);
+      var days=[s];while(days.length<=len)days.push(nextWorkday(days[days.length-1]));
+      var it={title:title,cat:c,start:T(s,hh),due:len?T(days[days.length-1],'17:30'):'',memo:'',hist:[],status:'진행 중',progress:0,doneAt:''};
+      var y=rnd(),fate=y<.82?'done':y<.88?'위임':y<.95?'보류':'open',stopAt=fate==='보류'?Math.max(1,Math.floor(days.length/2)):days.length;
+      for(var k=0;k<days.length;k++){var dd=days[k];if(dd>td)break;
+        if(fate==='보류'&&k>=stopAt){it.status='보류';it.hist.push({d:dd,p:it.progress,s:'보류'});break}
+        var p=Math.round((k+1)*100/days.length/5)*5;if(fate==='open'&&p>=100)p=80;
+        if(k===days.length-1&&fate==='위임'){it.status='위임';it.doneAt=T(dd,'16:00');it.hist.push({d:dd,p:it.progress,s:'위임'});break}
+        it.progress=Math.min(100,p);if(it.progress>=100){it.status='완료';it.progress=100;var eh=+hh.slice(0,2)+(len?0:1+Math.floor(rnd()*3));it.doneAt=T(dd,pad(Math.min(17,len?16:eh))+':'+hh.slice(3))}
+        it.hist.push({d:dd,p:it.progress,s:it.status})}
+      if(!it.hist.length)it.hist.push({d:s,p:0,s:'진행 전'});
+      push(it)}}
+  var p1=prevWorkday(td,1),p2=prevWorkday(td,2),p3=prevWorkday(td,3),p4=prevWorkday(td,4),nx=nextWorkday(td);
+  [{title:'과제 중간보고 자료 준비',cat:'중기부과제',start:T(p3,'10:00'),due:T(nextWorkday(nx),'17:00'),status:'진행 중',progress:70,hist:[{d:p3,p:20,s:'진행 중'},{d:p2,p:45,s:'진행 중'},{d:p1,p:60,s:'진행 중'},{d:td,p:70,s:'진행 중'}],memo:'목차 확정, 3장 작성 중'},
+   {title:'출장비 정산 서류 검토',cat:'산자부과제',start:T(p1,'14:00'),due:T(nx,'17:30'),status:'진행 중',progress:50,hist:[{d:p1,p:30,s:'진행 중'},{d:td,p:50,s:'진행 중'}],memo:'영수증 1건 미제출'},
+   {title:'거래처 견적서 취합',cat:'경영업무 지원',start:T(td,'09:10'),status:'완료',progress:100,doneAt:T(td,'11:20'),hist:[{d:td,p:100,s:'완료'}]},
+   {title:'연구비 사용 내역 증빙 등록',cat:'중기부과제',start:T(p2,'09:30'),status:'완료',progress:100,doneAt:T(td,'10:40'),hist:[{d:p2,p:40,s:'진행 중'},{d:p1,p:70,s:'진행 중'},{d:td,p:100,s:'완료'}]},
+   {title:'월말 전표 입력',cat:'경영업무 지원',start:T(td,'13:30'),status:'완료',progress:100,doneAt:T(td,'16:10'),hist:[{d:td,p:100,s:'완료'}]},
+   {title:'업무 매뉴얼 초안 수정',cat:'공통',start:T(p4,'15:00'),status:'보류',progress:40,hist:[{d:p4,p:20,s:'진행 중'},{d:p3,p:40,s:'진행 중'},{d:td,p:40,s:'보류'}],memo:'팀장님 검토 후 재개'},
+   {title:'사무실 배치 변경 견적 문의',cat:'사무업무 지원',start:T(td,'15:00'),due:T(nx,'12:00'),status:'진행 전',progress:0,hist:[{d:td,p:0,s:'진행 전'}]},
+   {title:'주간 팀 회의 메모 정리',cat:'학습·회의·기타',start:T(td,'16:30'),status:'진행 전',progress:0,hist:[{d:td,p:0,s:'진행 전'}]},
+   {title:'비품 구매 요청 정리',cat:'사무업무 지원',start:T(td,'09:00'),status:'위임',progress:100,doneAt:T(td,'09:40'),hist:[{d:td,p:100,s:'위임'}],memo:'총무팀으로 위임'}
+  ].forEach(function(o){o.due=o.due||'';o.doneAt=o.doneAt||'';o.memo=o.memo||'';push(o)});
+  if(!db.notes[td])db.notes[td]='출장비 영수증 1건 미제출 → 내일 오전 확인\n중간보고 자료 모레 마감';
   save();return n;
 }
-function removeSample(){var n=db.entries.length;db.entries=db.entries.filter(function(e){return !e.sample});save();return n-db.entries.length}
-function clearAll(){db.entries=[];db.notes={};save()}
+function removeSample(){var n=db.items.length;db.items=db.items.filter(function(e){return !e.sample});save();return n-db.items.length}
+function clearAll(){db.items=[];db.notes={};save()} // 예전 키(v1)의 줄은 legacySeen에 남아 다시 살아나지 않음
 
-g.Store={RATE_MODE:RATE_MODE,CATS:CATS,SHORT:SHORT,COLOR:COLOR,TINT:TINT,STATUSES:STATUSES,isDone:isDone,SLOTS:SLOTS,
-  pad:pad,ymd:ymd,parse:parse,addDays:addDays,monday:monday,today:today,isWeekend:isWeekend,nextWorkday:nextWorkday,
-  load:load,save:save,data:function(){return db},byDate:byDate,range:range,get:get,add:add,update:update,remove:remove,toggle:toggle,carry:carry,note:note,
-  rate:rate,counts:counts,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,removeSample:removeSample,clearAll:clearAll,
-  mapCat:mapCat,mapStatus:mapStatus};
+g.Store={RATE_MODE:RATE_MODE,KEY:KEY,KEY1:KEY1,CATS:CATS,SHORT:SHORT,COLOR:COLOR,TINT:TINT,STATUSES:STATUSES,GROUPS:GROUPS,isDone:isDone,SLOTS:SLOTS,
+  pad:pad,ymd:ymd,parse:parse,addDays:addDays,monday:monday,today:today,nowHM:nowHM,isWeekend:isWeekend,nextWorkday:nextWorkday,normDT:normDT,dOf:dOf,hoursBetween:hoursBetween,
+  load:load,save:save,migrate:migrate,data:function(){return db},items:items,get:get,active:active,at:at,touched:touched,startD:startD,endD:endD,spentH:spentH,stats:stats,touchDays:touchDays,
+  add:add,update:update,bump:bump,toggle:toggle,resume:resume,remove:remove,note:note,
+  rate:rate,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,removeSample:removeSample,clearAll:clearAll,
+  mapCat:mapCat,mapStatus:mapStatus,preOf:preOf,MERGE_GAP:MERGE_GAP};
 })(window);
