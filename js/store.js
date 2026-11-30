@@ -109,6 +109,7 @@ function mapCat(raw,sub){
 }
 function mapStatus(s,done,prog){
   s=norm(s);var d=norm(done).toLowerCase(),p=parseInt(prog,10);
+  if(s==='위임')return {status:'위임'}; // done=1 이 함께 와도 위임 유지
   if(d&&/^(1|true|y|yes|o|완료|done)$/.test(d))return {status:'완료'};
   var m=s.match(/(\d{1,3})\s*%/);
   if(s==='위임')return {status:'위임'}; // 위임은 따로 저장, 계산은 완료
