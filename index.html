@@ -6,15 +6,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Work Reporter">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F4F6FA">
+<meta name="theme-color" content="#0E121B">
 <meta name="robots" content="noindex">
 <title>Work Reporter</title>
-<link rel="manifest" href="manifest.json?v=6">
-<link rel="apple-touch-icon" href="icon-180.png?v=6">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="manifest" href="manifest.json?v=8">
+<link rel="apple-touch-icon" href="icon-180.png?v=8">
+<link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#EEF1FF"/><rect width="1.6" height="6" fill="#9AAEFF"/></pattern></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#2B3527"/><rect width="1.6" height="6" fill="#83A22D"/></pattern></defs></svg>
 <div class="app">
 
 <!-- 일간 -->
@@ -41,7 +41,7 @@
     <div class="hr"><button class="lnk" data-go="data">백업</button><div class="nav"><button id="wPrev" aria-label="이전 주">‹</button><button id="wNext" aria-label="다음 주">›</button></div></div></header>
   <div class="grid g2" id="wKpis"></div>
   <div class="card"><div class="ct">요일별 업무와 완료 <span>회색 = 전체 · 파랑 = 완료</span></div><div id="wBars"></div>
-    <div class="legend"><span><i style="background:#3B5BFF"></i>오늘</span><span><svg width="10" height="10" style="margin-right:4px;vertical-align:-1px;border-radius:3px"><rect width="10" height="10" fill="url(#hatch)"/></svg>지난 요일</span><span><i style="background:#E6E9F0"></i>남은 일</span></div></div>
+    <div class="legend"><span><i style="background:#C6F432"></i>오늘</span><span><svg width="10" height="10" style="margin-right:4px;vertical-align:-1px;border-radius:3px"><rect width="10" height="10" fill="url(#hatch)"/></svg>지난 요일</span><span><i style="background:#2A3243"></i>남은 일</span></div></div>
   <div class="card"><div class="ct">분류별 비중 <span id="wCatSum"></span></div><div class="cats" id="wCats"></div></div>
   <div class="card"><div class="ct">이번 주 성과 <span>완료 항목에서 자동 정리</span></div><div id="wDone"></div></div>
   <div class="card"><div class="ct">다음 주로 넘어간 일</div><div class="note" id="wCarry"></div></div>
@@ -54,7 +54,7 @@
     <div class="hr"><button class="lnk" data-go="data">백업</button><div class="nav"><button id="mPrev" aria-label="이전 달">‹</button><button id="mNext" aria-label="다음 달">›</button></div></div></header>
   <div class="grid g2" id="mKpis"></div>
   <div class="card"><div class="ct">날짜별 달성률 <span>진할수록 많이 끝냄</span></div><div class="cal" id="mCal"></div>
-    <div class="legend"><span><i style="background:#E3E8FF"></i>~40%</span><span><i style="background:#A9B8FF"></i>41~70%</span><span><i style="background:#6F86FF"></i>71~90%</span><span><i style="background:#3B5BFF"></i>91%~</span></div></div>
+    <div class="legend"><span><i style="background:#374528"></i>~40%</span><span><i style="background:#5E752A"></i>41~70%</span><span><i style="background:#90B22E"></i>71~90%</span><span><i style="background:#C6F432"></i>91%~</span></div></div>
   <div class="card"><div class="ct">주차별 추이 <span>회색 = 기록 · 파랑 = 완료</span></div><div id="mBars"></div></div>
   <div class="card"><div class="ct">분류별 비중</div><div class="stack" id="mStack"></div><div class="cats" id="mCats" style="margin-top:12px"></div></div>
   <button class="tbtn" id="mDoc">월간 보고서 내려받기 (.docx)</button>
@@ -101,9 +101,10 @@
   </form>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="js/store.js?v=6"></script>
-<script src="js/docx.js?v=6"></script>
-<script src="js/report.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/store.js?v=8"></script>
+<script src="js/anim.js?v=8"></script>
+<script src="js/docx.js?v=8"></script>
+<script src="js/report.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>

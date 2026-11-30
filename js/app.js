@@ -2,7 +2,10 @@
 'use strict';
 var S=window.Store,$=function(id){return document.getElementById(id)};
 var WD=['일','월','화','수','목','금','토'],TIMES={'오전':'08:30 ~ 12:00','오후':'13:00 ~ 17:30'};
-var STC={'완료':'#3B5BFF','위임':'#3B5BFF','진행 중':'#22B8CF','보류':'#c98a12','미완료':'#C5CAD3'};
+var AC='#C6F432',PROG='#5AD1C8',HOLD='#F2B53A',UND='#6B7488',TRACK='#232B3A';
+var STC={'완료':AC,'위임':AC,'진행 중':PROG,'보류':HOLD,'미완료':UND};
+function N(v,o){o=o||{};return '<span data-a="num" data-v="'+v+'"'+(o.dec?' data-dec="'+o.dec+'"':'')+(o.suf?' data-suf="'+o.suf+'"':'')+'>'+v+(o.suf||'')+'</span>'}
+function anim(id){Anim.run($(id),id)}
 var st={view:'daily',prev:'daily',day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.CATS[0],addSlot:new Date().getHours()>=13?'오후':'오전',ed:null};
 try{var lc=localStorage.getItem('workreporter.lastCat');if(S.CATS.indexOf(lc)>=0)st.addCat=lc}catch(e){}
 
@@ -18,7 +21,7 @@ function seg(el,list,sel,pick){
 
 /* ---------- 탭 ---------- */
 function show(v){
-  if(v!=='data')st.prev=v;st.view=v;
+  if(v!=='data')st.prev=v;st.view=v;Anim.reset(v);
   ['daily','weekly','monthly','data'].forEach(function(k){$(k).classList.toggle('on',k===v)});
   [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
   render();window.scrollTo(0,0);
@@ -26,10 +29,11 @@ function show(v){
 function render(){({daily:rDay,weekly:rWeek,monthly:rMonth,data:rData})[st.view]()}
 
 /* ---------- 일간 ---------- */
-function ringSVG(p,size,label){size=size||88;label=label==null?p+'%':label;var r=15.5,c=2*Math.PI*r,l=c*p/100;
-  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 36 36"><circle cx="18" cy="18" r="'+r+'" fill="none" stroke="#E7ECFF" stroke-width="4.2"/>'+
-  (p>0?'<circle cx="18" cy="18" r="'+r+'" fill="none" stroke="#3B5BFF" stroke-width="4.2" stroke-dasharray="'+l.toFixed(1)+' '+c.toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 18 18)"/>':'')+
-  '<text x="18" y="20.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="#111318">'+label+'</text></svg>'}
+function ringSVG(p,size,lab){size=size||88;var r=15.5,c=2*Math.PI*r,l=c*p/100;
+  var txt=lab&&lab.t!=null?'<tspan data-a="num" data-v="'+lab.n+'">'+lab.n+'</tspan><tspan fill="#8B95A8" font-weight="700">/'+lab.t+'</tspan>':'<tspan data-a="num" data-v="'+p+'" data-suf="%">'+p+'%</tspan>';
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 36 36"><circle cx="18" cy="18" r="'+r+'" fill="none" stroke="'+TRACK+'" stroke-width="4.2"/>'+
+  '<circle data-a="ring" data-v="'+p+'" data-c="'+c.toFixed(2)+'" cx="18" cy="18" r="'+r+'" fill="none" stroke="'+AC+'" stroke-width="4.2" stroke-dasharray="'+l.toFixed(1)+' '+c.toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 18 18)"'+(p>0?'':' style="opacity:0"')+'/>'+
+  '<text x="18" y="20.6" text-anchor="middle" font-size="7.6" font-weight="800" fill="#FFFFFF">'+txt+'</text></svg>'}
 function prevRecordDay(s){var x=s;for(var i=0;i<14;i++){x=S.addDays(x,-1);if(S.byDate(x).length)return x}return null}
 var CHK='<svg viewBox="0 0 16 16"><path d="M3.2 8.4l3.1 3L12.8 4.8"/></svg>';
 function statusMeta(e){
@@ -38,7 +42,7 @@ function statusMeta(e){
   if(e.status==='미완료')return '<span class="st-undone">미완료</span>';
   return e.status;
 }
-function tile(label,color,n,unit){return '<div class="tile"><div class="lbl"><i class="dot" style="background:'+color+'"></i>'+label+'</div><div class="num">'+n+'<small>'+(unit||'건')+'</small></div></div>'}
+function tile(label,color,n,unit){return '<div class="tile"><div class="lbl"><i class="dot" style="background:'+color+'"></i>'+label+'</div><div class="num">'+N(n)+'<small>'+(unit||'건')+'</small></div></div>'}
 function rDay(){
   var x=d(st.day),isT=st.day===S.today();
   $('dTitle').textContent=isT?'오늘 업무':(x.getMonth()+1)+'월 '+x.getDate()+'일 업무';
@@ -46,12 +50,12 @@ function rDay(){
   var list=S.byDate(st.day),c=S.counts(list),p=S.rate(list);
   document.querySelector('#daily .hero .lbl').textContent=isT?'오늘 완료':'이날 완료';
   $('dRing').innerHTML=ringSVG(p,92);
-  $('dBig').innerHTML=c.done+'<span>/'+c.total+'</span>';
+  $('dBig').innerHTML=N(c.done)+'<span>/'+c.total+'</span>';
   var kv='',pv=prevRecordDay(st.day);
   if(pv){var diff=c.done-S.counts(S.byDate(pv)).done;kv+=(pv===S.addDays(st.day,-1)?'어제':'지난 근무일')+'보다 '+(diff>0?'+':'')+diff+'건'}
   $('dKv').innerHTML=kv||'첫 기록이에요';
   var carried=list.filter(function(e){return e.carried}).length;
-  $('dTiles').innerHTML=tile('진행 중','#22B8CF',c['진행 중'])+tile('보류','#c98a12',c['보류'])+tile('미완료','#C5CAD3',c['미완료'])+tile('넘길 일','#3B5BFF',carried);
+  $('dTiles').innerHTML=tile('진행 중',PROG,c['진행 중'])+tile('보류',HOLD,c['보류'])+tile('미완료',UND,c['미완료'])+tile('넘길 일',AC,carried);
   seg($('addCats'),S.CATS,st.addCat,function(v){st.addCat=v;try{localStorage.setItem('workreporter.lastCat',v)}catch(e){}rDay()});
   catChips($('addCats'));
   seg($('addSlots'),S.SLOTS,st.addSlot,function(v){st.addSlot=v;rDay()});
@@ -59,7 +63,7 @@ function rDay(){
     var l=list.filter(function(e){return e.slot===sl}),dn=l.filter(function(e){return S.isDone(e)}).length;
     return '<div class="sect">'+sl+' <span>'+TIMES[sl]+(l.length?' · '+dn+'/'+l.length+' 완료':'')+'</span></div>'+(l.length?l.map(function(e){
       return '<div class="task'+(S.isDone(e)?' done':'')+'" data-id="'+e.id+'"><i class="strip" style="background:'+S.COLOR[e.cat]+'"></i><button class="cbw" aria-label="완료 체크"><span class="cb">'+CHK+'</span></button>'+
-      '<button class="tb"><div class="tt">'+esc(e.text)+'</div><div class="meta"><span class="chip" style="background:'+S.TINT[e.cat]+'">'+esc(e.cat)+'</span>'+(e.sub?'<span>'+esc(e.sub)+' ·</span>':'')+statusMeta(e)+(e.carried?'<span style="color:#3B5BFF;font-weight:700">→ '+md(e.carried)+'</span>':'')+'</div></button></div>'}).join(''):'<div class="empty">업무 없음</div>');
+      '<button class="tb"><div class="tt">'+esc(e.text)+'</div><div class="meta"><span class="chip" style="background:'+S.TINT[e.cat]+'">'+esc(e.cat)+'</span>'+(e.sub?'<span>'+esc(e.sub)+' ·</span>':'')+statusMeta(e)+(e.carried?'<span style="color:'+AC+';font-weight:700">→ '+md(e.carried)+'</span>':'')+'</div></button></div>'}).join(''):'<div class="empty">업무 없음</div>');
   }).join('');
   [].forEach.call($('dSlots').querySelectorAll('.task'),function(t){var id=t.dataset.id;
     t.querySelector('.cbw').onclick=function(){S.toggle(id);rDay()};
@@ -68,6 +72,7 @@ function rDay(){
   $('dCarry').innerHTML=car.map(function(e){return '· '+esc(e.text)+' → '+(e.carried===S.nextWorkday(st.day)?'내일':md(e.carried))}).join('<br>');
   if(document.activeElement!==$('dNote'))$('dNote').value=S.note(st.day);
   autosize($('dNote'));
+  anim('daily');
 }
 function autosize(t){t.style.height='auto';t.style.height=Math.max(46,t.scrollHeight+3)+'px'}
 
@@ -88,24 +93,24 @@ function drawEd(){var s=st.ed;
 function closeEd(){$('sheetBg').hidden=true;st.ed=null}
 
 /* ---------- 집계 공통 ---------- */
-function kpiTile(label,n,unit,cls){return '<div class="tile'+(cls?' '+cls:'')+'"><div class="lbl">'+label+'</div><div class="num">'+n+'<small>'+(unit||'')+'</small></div></div>'}
-function heroKpi(label,p,sub,rl){return '<div class="tile hero wide"><div><div class="lbl">'+label+'</div><div class="big">'+p+'<span style="font-size:28px">%</span></div><div class="kv">'+sub+'</div></div>'+ringSVG(p,84,rl)+'</div>'}
+function kpiTile(label,n,unit,cls){var dec=String(n).indexOf('.')>=0?1:0;return '<div class="tile'+(cls?' '+cls:'')+'"><div class="lbl">'+label+'</div><div class="num">'+N(n,{dec:dec})+'<small>'+(unit||'')+'</small></div></div>'}
+function heroKpi(label,p,sub,rl){return '<div class="tile hero wide"><div><div class="lbl">'+label+'</div><div class="big">'+N(p)+'<span style="font-size:28px">%</span></div><div class="kv">'+sub+'</div></div>'+ringSVG(p,84,rl)+'</div>'}
 // items: {x,total,done,mode:'solid'|'hatch'|'none'}
 function barsSVG(items){
-  var W=340,H=170,T=24,B=26,n=items.length||1,cw=W/n,bw=Math.min(40,cw*.58),max=Math.max.apply(null,items.map(function(i){return i.total}).concat([1])),ph=H-T-B,s='<svg class="chart" viewBox="0 0 '+W+' '+H+'">';
-  items.forEach(function(it,i){var cx=cw*i+cw/2,x=cx-bw/2;
-    if(it.total){var h=Math.max(6,ph*it.total/max),hd=h*it.done/it.total,y=T+ph-h;
-      s+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="8" fill="#E6E9F0"/>';
-      if(it.done){s+='<rect x="'+x.toFixed(1)+'" y="'+(T+ph-hd).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hd.toFixed(1)+'" rx="8" fill="'+(it.mode==='solid'?'#3B5BFF':'url(#hatch)')+'"/>'}
-      s+='<text x="'+cx+'" y="'+(y-7).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#111318">'+it.done+'<tspan fill="#9AA0AB" font-weight="600">/'+it.total+'</tspan></text>';
-    }else s+='<rect x="'+x.toFixed(1)+'" y="'+(T+ph-4)+'" width="'+bw.toFixed(1)+'" height="4" rx="2" fill="#E6E9F0"/>';
-    s+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle" font-size="12.5" font-weight="'+(it.mode==='solid'?'800':'600')+'" fill="'+(it.mode==='solid'?'#3B5BFF':'#6B7280')+'">'+it.x+'</text>';
+  var W=340,H=170,T=24,B=26,n=items.length||1,cw=W/n,bw=Math.min(40,cw*.58),max=Math.max.apply(null,items.map(function(i){return i.total}).concat([1])),ph=H-T-B,base=T+ph,s='<svg class="chart" viewBox="0 0 '+W+' '+H+'">';
+  items.forEach(function(it,i){var cx=cw*i+cw/2,x=cx-bw/2,dl=i*60;
+    if(it.total){var h=Math.max(6,ph*it.total/max),hd=h*it.done/it.total,y=base-h;
+      s+='<rect data-a="bar" data-v="'+h.toFixed(1)+'" data-b="'+base+'" data-d="'+dl+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="8" fill="#2A3243"/>';
+      s+='<rect data-a="bar" data-v="'+hd.toFixed(1)+'" data-b="'+base+'" data-d="'+dl+'" x="'+x.toFixed(1)+'" y="'+(base-hd).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hd.toFixed(1)+'" rx="8" fill="'+(it.mode==='solid'?AC:'url(#hatch)')+'"/>';
+      s+='<text data-a="ty" data-v="'+(y-7).toFixed(1)+'" data-f="'+(base-7)+'" data-d="'+dl+'" x="'+cx+'" y="'+(y-7).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#E8ECF4"><tspan data-a="num" data-v="'+it.done+'">'+it.done+'</tspan><tspan fill="#6B7488" font-weight="600">/'+it.total+'</tspan></text>';
+    }else s+='<rect x="'+x.toFixed(1)+'" y="'+(base-4)+'" width="'+bw.toFixed(1)+'" height="4" rx="2" fill="#2A3243"/>';
+    s+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle" font-size="12.5" font-weight="'+(it.mode==='solid'?'800':'600')+'" fill="'+(it.mode==='solid'?AC:'#8B95A8')+'">'+it.x+'</text>';
   });
   return s+'</svg>';
 }
 function catTiles(el,list){
   var m=S.byCat(list),t=list.length;
-  el.innerHTML=m.map(function(c){return '<div class="ctile" style="background:'+S.TINT[c.cat]+'"><div class="c">'+esc(c.cat)+'</div><div><div class="n">'+c.total+'<small>건</small></div><div class="p">'+(t?Math.round(c.total*100/t):0)+'% · 완료 '+c.done+'</div></div></div>'}).join('');
+  el.innerHTML=m.map(function(c){return '<div class="ctile" style="background:'+S.TINT[c.cat]+'"><div class="c">'+esc(c.cat)+'</div><div><div class="n">'+N(c.total)+'<small>건</small></div><div class="p">'+(t?Math.round(c.total*100/t):0)+'% · 완료 '+c.done+'</div><i class="cbar"><b data-a="w" data-v="'+(t?(c.total*100/t).toFixed(2):0)+'" style="width:'+(t?(c.total*100/t).toFixed(2):0)+'%;background:'+S.COLOR[c.cat]+'"></b></i></div></div>'}).join('');
 }
 function uniqDone(list){var seen={},out=[];list.forEach(function(e){if(!S.isDone(e))return;var k=e.text.toLowerCase();if(seen[k]){seen[k].n++;return}seen[k]={t:e.text,n:1,cat:e.cat};out.push(seen[k])});return out}
 function leftovers(list){var last={};list.forEach(function(e){last[e.text.toLowerCase()]=e});
@@ -119,13 +124,14 @@ function rWeek(){
   $('wTitle').textContent=cur?'이번 주':(a===S.addDays(S.monday(td),-7)?'지난주':wk.m+'월 '+wk.n+'주차');
   $('wSub').textContent=wk.m+'월 '+wk.n+'주차 · '+md(a)+' ~ '+md(b);
   var worked=days.filter(function(x){return x.l.length}).length,dn=all.filter(function(e){return S.isDone(e)}).length;
-  $('wKpis').innerHTML=heroKpi('주간 달성률',all.length?S.rate(all):0,'완료 <b>'+dn+'</b> / '+all.length+'건 · 진행 '+S.counts(all)['진행 중']+' · 보류 '+S.counts(all)['보류'],dn+'/'+all.length)+kpiTile('업무 기록',all.length,'건')+kpiTile('근무일',worked,'일');
+  $('wKpis').innerHTML=heroKpi('주간 달성률',all.length?S.rate(all):0,'완료 <b>'+dn+'</b> / '+all.length+'건 · 진행 '+S.counts(all)['진행 중']+' · 보류 '+S.counts(all)['보류'],{n:dn,t:all.length})+kpiTile('업무 기록',all.length,'건')+kpiTile('근무일',worked,'일');
   $('wBars').innerHTML=barsSVG(days.map(function(x){return {x:WD[d(x.s).getDay()],total:x.l.length,done:x.l.filter(function(e){return S.isDone(e)}).length,mode:x.s===td?'solid':(x.s<td?'hatch':'none')}}));
   catTiles($('wCats'),all);$('wCatSum').textContent='총 '+all.length+'건';
   var ud=uniqDone(all);
   $('wDone').innerHTML=ud.length?'<ul class="note">'+ud.slice(0,6).map(function(u){return '<li>'+esc(u.t)+(u.n>1?' '+u.n+'건':'')+'</li>'}).join('')+'</ul>'+(ud.length>6?'<div class="small" style="margin-top:4px">외 '+(ud.length-6)+'건</div>':''):'<div class="small">완료한 업무가 없어요</div>';
   var lo=leftovers(all);
   $('wCarry').innerHTML=lo.length?lo.slice(0,8).map(function(e){return '· '+esc(e.text)+' '+statusMeta(e)}).join('<br>'):'<span class="small">없어요</span>';
+  anim('weekly');
 }
 function weeklyMinutes(){
   var a=st.week,all=S.range(a,S.addDays(a,6)),fri=S.addDays(a,4),f=d(fri);
@@ -144,7 +150,7 @@ function copyText(t){
 }
 
 /* ---------- 월간 ---------- */
-var HEAT=['#E3E8FF','#A9B8FF','#6F86FF','#3B5BFF'];
+var HEAT=['#374528','#5E752A','#90B22E','#C6F432'],HEATTX=['#DDF59A','#F4FFD6','#0E121B','#0E121B'];
 function heat(p){return p<=40?0:p<=70?1:p<=90?2:3}
 function rMonth(){
   var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),all=S.range(a,b),td=S.today();
@@ -152,12 +158,12 @@ function rMonth(){
   $('mTitle').textContent=(y!==new Date().getFullYear()?y+'년 ':'')+m+'월';
   $('mSub').textContent=rd.length?y+'.'+S.pad(m)+'.'+rd[0].slice(8)+' ~ '+S.pad(m)+'.'+rd[rd.length-1].slice(8)+' · 근무 '+rd.length+'일':y+'.'+S.pad(m)+' · 기록 없음';
   var dn=all.filter(function(e){return S.isDone(e)}).length;
-  $('mKpis').innerHTML=heroKpi('월간 달성률',all.length?S.rate(all):0,'완료 <b>'+dn+'</b> / '+all.length+'건 · 진행 '+S.counts(all)['진행 중']+' · 보류 '+S.counts(all)['보류'],dn+'/'+all.length)+kpiTile('업무 기록',all.length,'건')+kpiTile('하루 평균',rd.length?(all.length/rd.length).toFixed(1):'0','건');
+  $('mKpis').innerHTML=heroKpi('월간 달성률',all.length?S.rate(all):0,'완료 <b>'+dn+'</b> / '+all.length+'건 · 진행 '+S.counts(all)['진행 중']+' · 보류 '+S.counts(all)['보류'],{n:dn,t:all.length})+kpiTile('업무 기록',all.length,'건')+kpiTile('하루 평균',rd.length?(all.length/rd.length).toFixed(1):'0','건');
   var h=['월','화','수','목','금','토','일'].map(function(w){return '<span class="w">'+w+'</span>'}).join(''),start=1;
   while(start<=last&&S.isWeekend(ym+'-'+S.pad(start))&&!rec[ym+'-'+S.pad(start)])start++;
   var off=(d(ym+'-'+S.pad(start)).getDay()+6)%7;for(var k=0;k<off;k++)h+='<s></s>';
   for(var i=start;i<=last;i++){var s=ym+'-'+S.pad(i),l=S.byDate(s),tdc=s===td?' td':'';
-    if(l.length){var p=S.rate(l),lv=heat(p);h+='<s class="'+tdc+'" style="background:'+HEAT[lv]+';color:'+(lv>=2?'#fff':'#1E2A6B')+'" title="'+p+'%">'+i+'</s>'}
+    if(l.length){var p=S.rate(l),lv=heat(p);h+='<s class="'+tdc+'" data-a="heat" data-k="c'+i+'" data-to="'+HEAT[lv]+'" data-d="'+(i*14)+'" data-tx="'+HEATTX[lv]+'" style="background:'+HEAT[lv]+';color:'+HEATTX[lv]+'" title="'+p+'%">'+i+'</s>'}
     else h+='<s class="'+tdc+'">'+i+'</s>'}
   $('mCal').innerHTML=h;
   var w=S.monday(a),items=[],n=1,cw=S.monday(td);
@@ -167,8 +173,9 @@ function rMonth(){
     w=S.addDays(w,7)}
   $('mBars').innerHTML=barsSVG(items);
   var cm=S.byCat(all).filter(function(c){return c.total});
-  $('mStack').innerHTML=cm.map(function(c){return '<i style="width:'+(c.total*100/all.length)+'%;background:'+S.COLOR[c.cat]+'"></i>'}).join('');
+  $('mStack').innerHTML=cm.map(function(c){var w=(c.total*100/all.length).toFixed(2);return '<i data-a="w" data-v="'+w+'" style="width:'+w+'%;background:'+S.COLOR[c.cat]+'"></i>'}).join('');
   catTiles($('mCats'),all);
+  anim('monthly');
 }
 function monthDoc(){
   var r;try{r=Report.build(st.month)}catch(err){console.error(err);toast('보고서를 만들지 못했어요');return}
@@ -182,7 +189,7 @@ function profileSave(){Report.profile({name:$('pfName').value.trim(),pos:$('pfPo
 function rData(){
   var db=S.data(),n=db.entries.length,days={},smp=0;db.entries.forEach(function(e){days[e.date]=1;if(e.sample)smp++});
   $('xKpis').innerHTML=kpiTile('저장된 업무',n,'건')+kpiTile('기록일',Object.keys(days).length,'일')+kpiTile('예시',smp,'건');
-  profileLoad();
+  profileLoad();anim('data');
   $('xRate').textContent='달성률 = 완료 ÷ 전체 (진행 중·보류·미완료 포함, 위임은 완료로 계산)';
 }
 function download(name,text,type){
@@ -195,9 +202,9 @@ function stamp(){var x=new Date();return S.ymd(x).replace(/-/g,'')+'_'+S.pad(x.g
 function bind(){
   [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.onclick=function(){show(b.dataset.v)}});
   [].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.onclick=function(){show(b.dataset.go==='back'?st.prev:'data')}});
-  $('dPrev').onclick=function(){st.day=S.addDays(st.day,-1);rDay()};$('dNext').onclick=function(){st.day=S.addDays(st.day,1);rDay()};
-  $('wPrev').onclick=function(){st.week=S.addDays(st.week,-7);rWeek()};$('wNext').onclick=function(){st.week=S.addDays(st.week,7);rWeek()};
-  var mv=function(k){var x=new Date(+st.month.slice(0,4),+st.month.slice(5,7)-1+k,1);st.month=S.ymd(x).slice(0,7);rMonth()};
+  $('dPrev').onclick=function(){st.day=S.addDays(st.day,-1);Anim.reset('daily');rDay()};$('dNext').onclick=function(){st.day=S.addDays(st.day,1);Anim.reset('daily');rDay()};
+  $('wPrev').onclick=function(){st.week=S.addDays(st.week,-7);Anim.reset('weekly');rWeek()};$('wNext').onclick=function(){st.week=S.addDays(st.week,7);Anim.reset('weekly');rWeek()};
+  var mv=function(k){var x=new Date(+st.month.slice(0,4),+st.month.slice(5,7)-1+k,1);st.month=S.ymd(x).slice(0,7);Anim.reset('monthly');rMonth()};
   $('mPrev').onclick=function(){mv(-1)};$('mNext').onclick=function(){mv(1)};
   $('addForm').onsubmit=function(ev){ev.preventDefault();var t=$('addText').value;if(!t.trim()){$('addText').focus();return}
     var r=S.add({date:st.day,text:t,cat:st.addCat,slot:st.addSlot,sub:$('addSub').value});
