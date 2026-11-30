@@ -2,10 +2,27 @@
 'use strict';
 var S=window.Store,$=function(id){return document.getElementById(id)};
 var WD=['일','월','화','수','목','금','토'],TIMES={'오전':'08:30 ~ 12:00','오후':'13:00 ~ 17:30'};
-var AC='#C6F432',PROG='#5AD1C8',HOLD='#F2B53A',UND='#47506A',TRACK='#232B3B';
-var STC={'완료':AC,'위임':'#8DB52A','진행 중':PROG,'보류':HOLD,'미완료':UND};
-// 첫 최종 시안(v2) 분류 색 — 화면 표시용 (저장 데이터와 무관)
-var CC={'경영업무 지원':'#C6F432','중기부과제':'#5AD1C8','산자부과제':'#7A8CFF','공통':'#FF8FB1','사무업무 지원':'#B9C2D3','학습·회의·기타':'#5B6478'};
+// 화면 색 (다크 = v9 그대로, 화이트 = v10). 저장 데이터와 무관
+var PAL={
+ dark:{AC:'#C6F432',TRACK:'#232B3B',RTX:'#ffffff',TEAL:'#5AD1C8',SUB:'#8B95A8',EMPTY:'#4A5366',
+  STC:{'완료':'#C6F432','위임':'#8DB52A','진행 중':'#5AD1C8','보류':'#F2B53A','미완료':'#47506A'},
+  CC:{'경영업무 지원':'#C6F432','중기부과제':'#5AD1C8','산자부과제':'#7A8CFF','공통':'#FF8FB1','사무업무 지원':'#B9C2D3','학습·회의·기타':'#5B6478'},
+  HEAT:['#232B3B','#4A5A2A','#8DB52A','#C6F432'],HTX:['#E8ECF4','#E8ECF4','#E8ECF4','#0E121B'],HTXF:'#E8ECF4',META:'#0E121B'},
+ light:{AC:'#739F00',TRACK:'#E3E7EE',RTX:'#141A24',TEAL:'#0B7A70',SUB:'#5B6578',EMPTY:'#A9B0BC',
+  STC:{'완료':'#739F00','위임':'#B5E03A','진행 중':'#22B3A5','보류':'#F0A92A','미완료':'#9AA3B2'},
+  CC:{'경영업무 지원':'#739F00','중기부과제':'#1FA595','산자부과제':'#5B6CF0','공통':'#EE6A96','사무업무 지원':'#9AA3B2','학습·회의·기타':'#4A5468'},
+  HEAT:['#E6EAF0','#E3F2B5','#C2E55A','#8FBE0A'],HTX:['#5B6578','#141A24','#141A24','#141A24'],HTXF:'#5B6578',META:'#F3F5F8'}};
+var P=PAL.dark,AC,TRACK,STC,CC,HEAT;
+function usePal(){P=PAL[document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'];AC=P.AC;TRACK=P.TRACK;STC=P.STC;CC=P.CC;HEAT=P.HEAT}
+usePal();
+/* 화면 모드: 'dark'(기본) | 'light' | 'auto' — 새 키 workreporter.theme, 기존 키는 건드리지 않음 */
+var TKEY='workreporter.theme',MQL=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
+function themePref(){try{var m=localStorage.getItem(TKEY);return m==='light'||m==='auto'?m:'dark'}catch(e){return 'dark'}}
+function applyTheme(){var m=themePref(),l=m==='light'||(m==='auto'&&MQL&&MQL.matches);
+  document.documentElement.setAttribute('data-theme',l?'light':'dark');usePal();
+  var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',P.META);
+  [].forEach.call(document.querySelectorAll('[data-thm]'),function(b){b.textContent=l?'다크':'화이트'})}
+function setTheme(m){try{localStorage.setItem(TKEY,m)}catch(e){}applyTheme();['daily','weekly','monthly','data'].forEach(function(v){Anim.reset(v)});render()}
 function N(v,o){o=o||{};return '<span data-a="num" data-v="'+v+'"'+(o.dec?' data-dec="'+o.dec+'"':'')+(o.suf?' data-suf="'+o.suf+'"':'')+'>'+v+(o.suf||'')+'</span>'}
 function anim(id){Anim.run($(id),id)}
 var st={view:'daily',prev:'daily',day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.CATS[0],addSlot:new Date().getHours()>=13?'오후':'오전',ed:null};
@@ -34,7 +51,7 @@ function render(){({daily:rDay,weekly:rWeek,monthly:rMonth,data:rData})[st.view]
 function ringSVG(p){var r=15.5,c=2*Math.PI*r,l=c*p/100;
   return '<svg width="92" height="92" viewBox="0 0 36 36"><circle cx="18" cy="18" r="'+r+'" fill="none" stroke="'+TRACK+'" stroke-width="4"/>'+
   '<circle data-a="ring" data-v="'+p+'" data-c="'+c.toFixed(2)+'" cx="18" cy="18" r="'+r+'" fill="none" stroke="'+AC+'" stroke-width="4" stroke-dasharray="'+l.toFixed(1)+' '+c.toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 18 18)"'+(p>0?'':' style="opacity:0"')+'/>'+
-  '<text x="18" y="20.5" text-anchor="middle" font-size="8" font-weight="700" fill="#ffffff"><tspan data-a="num" data-v="'+p+'" data-suf="%">'+p+'%</tspan></text></svg>'}
+  '<text x="18" y="20.5" text-anchor="middle" font-size="8" font-weight="700" fill="'+P.RTX+'"><tspan data-a="num" data-v="'+p+'" data-suf="%">'+p+'%</tspan></text></svg>'}
 function prevRecordDay(s){var x=s;for(var i=0;i<14;i++){x=S.addDays(x,-1);if(S.byDate(x).length)return x}return null}
 var CHK='<svg viewBox="0 0 16 16"><path d="M3.2 8.4l3.1 3L12.8 4.8"/></svg>';
 function statusMeta(e){
@@ -61,7 +78,7 @@ function rDay(){
     var l=list.filter(function(e){return e.slot===sl});
     return '<div class="card"><div class="ct">'+sl+' <span>'+TIMES[sl]+'</span></div>'+(l.length?l.map(function(e){var dn=S.isDone(e);
       return '<div class="task'+(dn?' done':'')+'" data-id="'+e.id+'"><button class="cbw" aria-label="완료 체크"><div class="cb">'+(dn?'✓':'')+'</div></button>'+
-      '<button class="tb"><div class="tt">'+esc(e.text)+'</div><div class="meta"><span class="chip">'+esc(e.cat)+'</span>'+(e.sub?'<span>'+esc(e.sub)+' ·</span>':'')+statusMeta(e)+(e.carried?'<span style="color:#5AD1C8">→ '+md(e.carried)+'</span>':'')+'</div></button></div>'}).join(''):'<div class="empty">업무 없음</div>')+'</div>';
+      '<button class="tb"><div class="tt">'+esc(e.text)+'</div><div class="meta"><span class="chip">'+esc(e.cat)+'</span>'+(e.sub?'<span>'+esc(e.sub)+' ·</span>':'')+statusMeta(e)+(e.carried?'<span style="color:'+P.TEAL+'">→ '+md(e.carried)+'</span>':'')+'</div></button></div>'}).join(''):'<div class="empty">업무 없음</div>')+'</div>';
   }).join('');
   [].forEach.call($('dSlots').querySelectorAll('.task'),function(t){var id=t.dataset.id;
     t.querySelector('.cbw').onclick=function(){S.toggle(id);rDay()};
@@ -118,7 +135,7 @@ function rWeek(){
   var ud=uniqDone(all);
   $('wDone').innerHTML=ud.length?'<ul class="note">'+ud.slice(0,6).map(function(u){return '<li>'+esc(u.t)+(u.n>1?' '+u.n+'건':'')+'</li>'}).join('')+'</ul>'+(ud.length>6?'<div class="small" style="margin-top:4px">외 '+(ud.length-6)+'건</div>':''):'<div class="empty">완료한 업무가 없어요</div>';
   var lo=leftovers(all);
-  $('wCarry').innerHTML=lo.length?lo.slice(0,8).map(function(e){return '· '+esc(e.text)+' <span class="'+(e.status==='미완료'?'':'prog')+'"'+(e.status==='미완료'?' style="color:#8B95A8"':'')+'>'+e.status+(e.progress?' '+e.progress+'%':'')+'</span>'}).join('<br>'):'<span class="empty">없어요</span>';
+  $('wCarry').innerHTML=lo.length?lo.slice(0,8).map(function(e){return '· '+esc(e.text)+' <span class="'+(e.status==='미완료'?'':'prog')+'"'+(e.status==='미완료'?' style="color:'+P.SUB+'"':'')+'>'+e.status+(e.progress?' '+e.progress+'%':'')+'</span>'}).join('<br>'):'<span class="empty">없어요</span>';
   anim('weekly');
 }
 function weeklyMinutes(){
@@ -138,7 +155,6 @@ function copyText(t){
 }
 
 /* ---------- 월간 ---------- */
-var HEAT=['#232B3B','#4A5A2A','#8DB52A','#C6F432'];
 function heat(p){return p<=40?0:p<=70?1:p<=90?2:3}
 function rMonth(){
   var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),all=S.range(a,b);
@@ -150,9 +166,10 @@ function rMonth(){
   while(start<=last&&S.isWeekend(ym+'-'+S.pad(start))&&!rec[ym+'-'+S.pad(start)])start++;
   var off=(d(ym+'-'+S.pad(start)).getDay()+6)%7;for(var k=0;k<off;k++)h+='<s></s>';
   for(var i=start;i<=last;i++){var s=ym+'-'+S.pad(i),l=S.byDate(s);
-    if(l.length){var p=S.rate(l),lv=heat(p),tx=lv===3?'#0E121B':'#E8ECF4';h+='<s data-a="heat" data-k="c'+i+'" data-from="#232B3B" data-to="'+HEAT[lv]+'" data-d="'+(i*14)+'" data-tx="'+tx+'" data-txf="#E8ECF4" style="background:'+HEAT[lv]+';color:'+tx+'" title="'+p+'%">'+i+'</s>'}
-    else h+='<s style="color:#4A5366">'+i+'</s>'}
+    if(l.length){var p=S.rate(l),lv=heat(p),tx=P.HTX[lv];h+='<s data-a="heat" data-k="c'+i+'" data-from="'+HEAT[0]+'" data-to="'+HEAT[lv]+'" data-d="'+(i*14)+'" data-tx="'+tx+'" data-txf="'+P.HTXF+'" style="background:'+HEAT[lv]+';color:'+tx+'" title="'+p+'%">'+i+'</s>'}
+    else h+='<s style="color:'+P.EMPTY+'">'+i+'</s>'}
   $('mCal').innerHTML=h;
+  $('mHeatLeg').innerHTML=['0~40%','41~70%','71~90%','91% 이상'].map(function(t,k){return '<span><i style="background:'+HEAT[k]+'"></i>'+t+'</span>'}).join('');
   var w=S.monday(a),items=[],n=1;
   while(w<=b){var s1=w<a?a:w,e1=S.addDays(w,6)>b?b:S.addDays(w,6),l2=S.range(s1,e1),hasWd=false;
     for(var q=s1;q<=e1;q=S.addDays(q,1))if(!S.isWeekend(q))hasWd=true;
@@ -176,6 +193,8 @@ function profileSave(){Report.profile({name:$('pfName').value.trim(),pos:$('pfPo
 function rData(){
   var db=S.data(),n=db.entries.length,days={},smp=0;db.entries.forEach(function(e){days[e.date]=1;if(e.sample)smp++});
   kpis($('xKpis'),[[n,'저장된 업무','건'],[Object.keys(days).length,'기록일','일'],[smp,'예시','건']]);
+  var tm=themePref();seg($('thSeg'),['다크','화이트','자동'],{dark:'다크',light:'화이트',auto:'자동'}[tm],function(v){setTheme({'다크':'dark','화이트':'light','자동':'auto'}[v])});
+  $('thNote').textContent=tm==='auto'?'자동: 기기 설정(밝게/어둡게)을 따라가요. 지금은 '+(P===PAL.light?'화이트':'다크')+'.':'헤더의 「'+(P===PAL.light?'다크':'화이트')+'」 버튼으로도 바로 바꿀 수 있어요.';
   profileLoad();anim('data');
   $('xRate').textContent='달성률 = 완료 ÷ 전체 (진행 중·보류·미완료 포함, 위임은 완료로 계산)';
 }
@@ -187,6 +206,8 @@ function stamp(){var x=new Date();return S.ymd(x).replace(/-/g,'')+'_'+S.pad(x.g
 
 /* ---------- 이벤트 ---------- */
 function bind(){
+  [].forEach.call(document.querySelectorAll('[data-thm]'),function(b){b.onclick=function(){setTheme(P===PAL.light?'dark':'light')}});
+  if(MQL){var oc=function(){if(themePref()==='auto'){applyTheme();['daily','weekly','monthly','data'].forEach(function(v){Anim.reset(v)});render()}};if(MQL.addEventListener)MQL.addEventListener('change',oc);else if(MQL.addListener)MQL.addListener(oc)}
   [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.onclick=function(){show(b.dataset.v)}});
   [].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.onclick=function(){show(b.dataset.go==='back'?st.prev:'data')}});
   $('dPrev').onclick=function(){st.day=S.addDays(st.day,-1);Anim.reset('daily');rDay()};$('dNext').onclick=function(){st.day=S.addDays(st.day,1);Anim.reset('daily');rDay()};
@@ -220,7 +241,7 @@ function bind(){
   $('allDel').onclick=function(){if(!S.data().entries.length)return;if(!confirm('모든 기록('+S.data().entries.length+'건)을 지울까요?'))return;if(!confirm('전체 기록을 지워요. 백업 먼저 하세요. 정말 지울까요?'))return;S.clearAll();rData();toast('전체 삭제')};
 }
 window.WR={show:show,state:st,render:render,weeklyMinutes:weeklyMinutes};
-S.load();bind();
+S.load();applyTheme();bind();
 var h=(location.hash||'').slice(1);show(['daily','weekly','monthly','data'].indexOf(h)>=0?h:'daily');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=5').catch(function(){});
 })();
