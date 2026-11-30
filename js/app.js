@@ -171,24 +171,18 @@ function rMonth(){
   catTiles($('mCats'),all);
 }
 function monthDoc(){
-  var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),all=S.range(ym+'-01',ym+'-'+S.pad(last));
-  var rec={};all.forEach(function(e){rec[e.date]=1});var nd=Object.keys(rec).length,c=S.counts(all);
-  var td='style="border:1px solid #999;padding:4px 8px"',cat=S.byCat(all).filter(function(x){return x.total}).sort(function(p,q){return q.total-p.total});
-  var ud=uniqDone(all),lo=leftovers(all);
-  var html='<html><head><meta charset="utf-8"><title>Work Reporter '+ym+'</title></head><body style="font-family:\'Malgun Gothic\',sans-serif;font-size:10pt">'+
-  '<h2 style="color:#1F4E79">'+y+'년 '+m+'월 업무 요약</h2><p>근무 '+nd+'일 · 업무 기록 '+all.length+'건 · 완료 '+c.done+'건 · 달성률 '+S.rate(all)+'% (완료 ÷ 전체)</p>'+
-  '<p>(위임 '+c['위임']+' 포함) · 진행 중 '+c['진행 중']+' · 보류 '+c['보류']+' · 미완료 '+c['미완료']+'</p>'+
-  '<h3>분류별</h3><table style="border-collapse:collapse"><tr><th '+td+'>대분류</th><th '+td+'>건수</th><th '+td+'>비중</th><th '+td+'>완료</th></tr>'+
-  cat.map(function(x){return '<tr><td '+td+'>'+esc(x.cat)+'</td><td '+td+'>'+x.total+'</td><td '+td+'>'+Math.round(x.total*100/all.length)+'%</td><td '+td+'>'+x.done+'</td></tr>'}).join('')+'</table>'+
-  '<h3>주요 완료 업무</h3><ul>'+ud.map(function(u){return '<li>'+esc(u.t)+(u.n>1?' ('+u.n+'회)':'')+'</li>'}).join('')+'</ul>'+
-  '<h3>미완료·이월</h3><ul>'+lo.map(function(e){return '<li>'+esc(e.text)+' — '+e.status+'</li>'}).join('')+'</ul></body></html>';
-  download('WorkReporter_월간요약_'+ym.replace('-','')+'.doc','\uFEFF'+html,'application/msword');
+  var r;try{r=Report.build(st.month)}catch(err){console.error(err);toast('보고서를 만들지 못했어요');return}
+  if(!r){toast('이 달 기록이 없어요');return}
+  download(r.name,r.blob,r.blob.type);toast('월간 보고서를 내려받았어요');
 }
+function profileLoad(){var p=Report.profile();$('pfName').value=p.name||'';$('pfPos').value=p.pos||'';$('pfTeam').value=p.team||''}
+function profileSave(){Report.profile({name:$('pfName').value.trim(),pos:$('pfPos').value.trim(),team:$('pfTeam').value.trim()})}
 
 /* ---------- 데이터 ---------- */
 function rData(){
   var db=S.data(),n=db.entries.length,days={},smp=0;db.entries.forEach(function(e){days[e.date]=1;if(e.sample)smp++});
   $('xKpis').innerHTML=kpiTile('저장된 업무',n,'건')+kpiTile('기록일',Object.keys(days).length,'일')+kpiTile('예시',smp,'건');
+  profileLoad();
   $('xRate').textContent='달성률 = 완료 ÷ 전체 (진행 중·보류·미완료 포함, 위임은 완료로 계산)';
 }
 function download(name,text,type){
@@ -220,6 +214,7 @@ function bind(){
   $('wCopy').onclick=function(){var b=this;copyText(weeklyMinutes()).then(function(){b.textContent='복사했어요';b.classList.add('ok');
     setTimeout(function(){b.textContent='주간 회의록 형식으로 복사하기';b.classList.remove('ok')},2000)},function(){toast('복사하지 못했어요')})};
   $('mDoc').onclick=monthDoc;
+  ['pfName','pfPos','pfTeam'].forEach(function(k){on($(k),'change',function(){profileSave();toast('저장했어요')})});
   $('exJson').onclick=function(){download('WorkReporter_백업_'+stamp()+'.json',S.exportJSON(),'application/json');toast('JSON 저장')};
   $('exCsv').onclick=function(){download('WorkReporter_'+stamp()+'.csv',S.exportCSV(),'text/csv;charset=utf-8');toast('CSV 저장')};
   $('imFile').onchange=function(){var f=this.files&&this.files[0],inp=this;if(!f)return;var rd=new FileReader();

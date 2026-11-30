@@ -118,3 +118,5 @@ svg.chart{display:block;width:100%;height:auto}
 .sbtns button.warn{color:var(--hold)}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--txt);color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;font-weight:600;z-index:20;max-width:90%}
 .toast[hidden]{display:none}
+
+.pf{display:grid;grid-template-columns:64px 1fr;gap:8px 10px;align-items:center;margin-top:10px}.pf .lb{margin:0}.pf input{width:100%;font-size:16px;padding:10px 12px;border:1px solid #E3E7EE;border-radius:12px;background:#fff;color:#111318}

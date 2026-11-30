@@ -1,5 +1,5 @@
-var V='work-reporter-v5';
-var FILES=['./','index.html','css/style.css?v=5','js/store.js?v=5','js/app.js?v=5','manifest.json?v=5','icon-180.png?v=5'];
+var V='work-reporter-v6';
+var FILES=['./','index.html','css/style.css?v=6','js/store.js?v=6','js/docx.js?v=6','js/report.js?v=6','js/app.js?v=6','manifest.json?v=6','icon-180.png?v=6'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){if(e.request.method!=='GET')return;
