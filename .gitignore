@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+*.csv
+*.json.bak
+node_modules/
+*.log
+/data/

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Work Reporter">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F4F6FA">
+<meta name="robots" content="noindex">
+<title>Work Reporter</title>
+<link rel="manifest" href="manifest.json?v=5">
+<link rel="apple-touch-icon" href="icon-180.png?v=5">
+<link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#EEF1FF"/><rect width="1.6" height="6" fill="#9AAEFF"/></pattern></defs></svg>
+<div class="app">
+
+<!-- 일간 -->
+<section class="view" id="daily">
+  <header><div><div class="brand">Work Reporter</div><h1 id="dTitle">오늘 업무</h1><div class="d" id="dSub"></div></div>
+    <div class="hr"><button class="lnk" data-go="data">백업</button><div class="nav"><button id="dPrev" aria-label="이전 날">‹</button><button id="dNext" aria-label="다음 날">›</button></div></div></header>
+  <div class="tile hero"><div><div class="lbl">오늘 완료</div><div class="big" id="dBig"></div><div class="kv" id="dKv"></div></div><div id="dRing"></div></div>
+  <div class="grid g2" id="dTiles"></div>
+  <form class="card" id="addForm" autocomplete="off"><div class="ct">업무 추가 <span>분류를 고르고 입력</span></div>
+    <div class="add"><input id="addText" placeholder="예: 11월 법인카드 내역 정리" maxlength="200" enterkeyhint="done"><button class="btn" type="submit">추가</button></div>
+    <div class="seg" id="addCats"></div>
+    <div class="seg" id="addSlots"></div>
+    <button type="button" class="subtog" id="addSubTog">+ 소분류</button>
+    <input class="sub-in" id="addSub" placeholder="소분류 (선택)" maxlength="40" hidden>
+  </form>
+  <div id="dSlots"></div>
+  <div class="card"><div class="ct">이슈 · 내일로 넘길 일</div><div class="note" id="dCarry"></div>
+    <textarea id="dNote" rows="2" placeholder="이슈나 내일 할 일을 적어 두세요"></textarea></div>
+</section>
+
+<!-- 주간 -->
+<section class="view" id="weekly">
+  <header><div><div class="brand">Work Reporter</div><h1 id="wTitle">이번 주</h1><div class="d" id="wSub"></div></div>
+    <div class="hr"><button class="lnk" data-go="data">백업</button><div class="nav"><button id="wPrev" aria-label="이전 주">‹</button><button id="wNext" aria-label="다음 주">›</button></div></div></header>
+  <div class="grid g2" id="wKpis"></div>
+  <div class="card"><div class="ct">요일별 업무와 완료 <span>회색 = 전체 · 파랑 = 완료</span></div><div id="wBars"></div>
+    <div class="legend"><span><i style="background:#3B5BFF"></i>오늘</span><span><svg width="10" height="10" style="margin-right:4px;vertical-align:-1px;border-radius:3px"><rect width="10" height="10" fill="url(#hatch)"/></svg>지난 요일</span><span><i style="background:#E6E9F0"></i>남은 일</span></div></div>
+  <div class="card"><div class="ct">분류별 비중 <span id="wCatSum"></span></div><div class="cats" id="wCats"></div></div>
+  <div class="card"><div class="ct">이번 주 성과 <span>완료 항목에서 자동 정리</span></div><div id="wDone"></div></div>
+  <div class="card"><div class="ct">다음 주로 넘어간 일</div><div class="note" id="wCarry"></div></div>
+  <button class="tbtn" id="wCopy">주간 회의록 형식으로 복사하기</button>
+</section>
+
+<!-- 월간 -->
+<section class="view" id="monthly">
+  <header><div><div class="brand">Work Reporter</div><h1 id="mTitle"></h1><div class="d" id="mSub"></div></div>
+    <div class="hr"><button class="lnk" data-go="data">백업</button><div class="nav"><button id="mPrev" aria-label="이전 달">‹</button><button id="mNext" aria-label="다음 달">›</button></div></div></header>
+  <div class="grid g2" id="mKpis"></div>
+  <div class="card"><div class="ct">날짜별 달성률 <span>진할수록 많이 끝냄</span></div><div class="cal" id="mCal"></div>
+    <div class="legend"><span><i style="background:#E3E8FF"></i>~40%</span><span><i style="background:#A9B8FF"></i>41~70%</span><span><i style="background:#6F86FF"></i>71~90%</span><span><i style="background:#3B5BFF"></i>91%~</span></div></div>
+  <div class="card"><div class="ct">주차별 추이 <span>회색 = 기록 · 파랑 = 완료</span></div><div id="mBars"></div></div>
+  <div class="card"><div class="ct">분류별 비중</div><div class="stack" id="mStack"></div><div class="cats" id="mCats" style="margin-top:12px"></div></div>
+  <button class="tbtn" id="mDoc">월간 요약 내려받기 (.doc)</button>
+</section>
+
+<!-- 데이터·백업 -->
+<section class="view" id="data">
+  <header><div><div class="brand">Work Reporter</div><h1>데이터 · 백업</h1><div class="d">기록은 이 기기에만 저장돼요</div></div>
+    <div class="hr"><button class="lnk on" data-go="back">닫기</button></div></header>
+  <div class="grid g3" id="xKpis"></div>
+  <div class="card"><div class="ct">백업 내보내기 <span>기기 바꾸기 전에 꼭</span></div>
+    <button class="dbtn" id="exJson">JSON 내보내기 (전체 백업)</button>
+    <button class="dbtn" id="exCsv">CSV 내보내기 (엑셀용)</button></div>
+  <div class="card"><div class="ct">가져오기 <span>JSON · CSV</span></div>
+    <div class="small">같은 날짜·업무·분류는 다시 넣지 않아요. Work Writer CSV도 그대로 돼요.</div>
+    <label class="dbtn pri">파일 선택해서 가져오기<input type="file" id="imFile" accept=".json,.csv,text/csv,application/json,text/plain"></label>
+    <div class="result" id="imResult" hidden></div></div>
+  <div class="card"><div class="ct">예시 데이터 <span>모두 가상</span></div>
+    <button class="dbtn" id="sampleAdd">예시 데이터 넣기</button>
+    <button class="dbtn" id="sampleDel">예시 데이터만 지우기</button>
+    <button class="dbtn warn" id="allDel">전체 삭제</button></div>
+  <div class="card"><div class="ct">달성률 계산</div><div class="small" id="xRate"></div></div>
+</section>
+</div>
+
+<nav class="tabs" id="tabs"><button data-v="daily">일간</button><button data-v="weekly">주간</button><button data-v="monthly">월간</button></nav>
+
+<div class="sheet-bg" id="sheetBg" hidden>
+  <form class="sheet" id="edForm" autocomplete="off">
+    <div class="ct">업무 수정</div>
+    <input type="text" id="edText" maxlength="200">
+    <label class="lb">상태</label><div class="seg" id="edStatus"></div>
+    <div id="edProgRow"><label class="lb">진행률</label><div class="seg" id="edProg"></div></div>
+    <label class="lb">분류</label><div class="seg" id="edCats"></div>
+    <label class="lb">시간대</label><div class="seg" id="edSlots"></div>
+    <label class="lb">소분류 (선택)</label><input type="text" id="edSub" maxlength="40" class="ed-sub">
+    <button type="button" class="carry" id="edCarry">내일로 넘기기</button>
+    <div class="sbtns"><button type="button" class="warn" id="edDel">삭제</button><button type="button" id="edCancel">취소</button><button type="submit" class="pri">저장</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="js/store.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
+</body>
+</html>
