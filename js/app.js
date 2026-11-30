@@ -25,8 +25,10 @@ function applyTheme(){var m=themePref(),l=m==='light'||(m==='auto'&&MQL&&MQL.mat
 function setTheme(m){try{localStorage.setItem(TKEY,m)}catch(e){}applyTheme();['daily','weekly','monthly','data'].forEach(function(v){Anim.reset(v)});render()}
 function N(v,o){o=o||{};return '<span data-a="num" data-v="'+v+'"'+(o.dec?' data-dec="'+o.dec+'"':'')+(o.suf?' data-suf="'+o.suf+'"':'')+'>'+v+(o.suf||'')+'</span>'}
 function anim(id){Anim.run($(id),id)}
-var st={view:'daily',prev:'daily',day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.CATS[0],ed:null};
-try{var lc=localStorage.getItem('workreporter.lastCat');if(S.CATS.indexOf(lc)>=0)st.addCat=lc}catch(e){}
+var st={view:'daily',prev:'daily',day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.catList()[0],ed:null};
+try{var lc=localStorage.getItem('workreporter.lastCat');if(S.catList().indexOf(lc)>=0)st.addCat=lc}catch(e){}
+function ccOf(c){return P.CC[c]||S.catColor(c)}
+function oldMark(c){return S.isActiveCat(c)?'':' <em class="oldc">이전 분류</em>'}
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},2000)}
@@ -34,8 +36,8 @@ function d(s){return S.parse(s)}
 function md(s){var x=d(s);return (x.getMonth()+1)+'/'+x.getDate()}
 function mdt(dt){return dt?md(dt)+' '+String(dt).slice(11,16):''}
 function on(el,ev,fn){el.addEventListener(ev,fn)}
-function seg(el,list,sel,pick){
-  el.innerHTML=list.map(function(v){return '<b role="button" class="'+(v===sel?'on':'')+'" data-v="'+esc(v)+'">'+esc(v)+'</b>'}).join('');
+function seg(el,list,sel,pick,lab){
+  el.innerHTML=list.map(function(v){return '<b role="button" class="'+(v===sel?'on':'')+'" data-v="'+esc(v)+'">'+(lab?lab(v):esc(v))+'</b>'}).join('');
   [].forEach.call(el.children,function(b){b.onclick=function(){pick(b.dataset.v)}});
 }
 function dur(h){if(h<1)return Math.max(1,Math.round(h*60))+'분';if(h<24)return (Math.round(h*10)/10)+'시간';return (Math.round(h/24*10)/10)+'일'}
@@ -64,7 +66,7 @@ function itemRow(it,day,isT){
   var sp=S.spentH(it),spent=dn?'소요 '+dur(sp):(S.startD(it)<=S.today()?'경과 '+dur(sp):'');
   var bumps=isT&&!dn?'<div class="bumps"><button type="button" data-b="10">+10</button><button type="button" data-b="25">+25</button></div>':'';
   return '<div class="it'+(dn?' done':'')+'" data-id="'+it.id+'"><button class="cbw" aria-label="완료 체크"><div class="cb">'+(dn?'✓':'')+'</div></button>'+
-    '<button class="tb"><div class="tt">'+esc(it.title)+'</div><div class="meta"><span class="chip">'+esc(it.cat)+'</span>'+(it.sub?'<span>'+esc(it.sub)+'</span>':'')+
+    '<button class="tb"><div class="tt">'+esc(it.title)+'</div><div class="meta"><span class="chip'+(S.isActiveCat(it.cat)?'':' gone')+'"'+(S.isActiveCat(it.cat)?'':' title="버튼에서 지운 분류 · 기록은 그대로"')+'>'+esc(it.cat)+'</span>'+(it.sub?'<span>'+esc(it.sub)+'</span>':'')+
     (a.s==='위임'?'<span>위임</span>':'')+(it.until&&!dn?'<span class="old">예전 기록</span>':'')+'</div>'+
     '<div class="when'+due+'">'+esc(tm)+(spent?' · '+spent:'')+'</div>'+pbar(a.p,'p'+it.id)+(it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'')+'</button>'+bumps+'</div>';
 }
@@ -104,7 +106,10 @@ function rDay(){
   autosize($('dNote'));
   anim('daily');
 }
-function drawCats(){seg($('addCats'),S.CATS,st.addCat,function(v){st.addCat=v;try{localStorage.setItem('workreporter.lastCat',v)}catch(e){}drawCats()})}
+function drawCats(){var l=S.catList();if(l.indexOf(st.addCat)<0)st.addCat=l[0];
+  seg($('addCats'),l,st.addCat,function(v){st.addCat=v;try{localStorage.setItem('workreporter.lastCat',v)}catch(e){}drawCats()});
+  $('addCats').insertAdjacentHTML('beforeend','<b role="button" class="catEdit" id="catEditGo" aria-label="분류 편집">✎ 편집</b>');
+  $('catEditGo').onclick=function(){show('data');setTimeout(function(){var c=$('catCard');if(c)c.scrollIntoView({block:'start'})},30)}}
 function autosize(t){t.style.height='auto';t.style.height=Math.max(42,t.scrollHeight+2)+'px'}
 
 /* 수정 시트 */
@@ -115,7 +120,8 @@ function openEd(id){var it=S.get(id);if(!it)return;st.ed={id:id,status:it.status
 function drawEd(){var s=st.ed;
   seg($('edStatus'),S.STATUSES,s.status,function(v){s.status=v;if(v==='완료')s.progress=100;else if(v==='진행 전')s.progress=0;else if(v!=='위임'&&s.progress>=100){var it0=S.get(s.id);s.progress=it0&&S.isDone(it0)?S.preOf(it0).p:90}
     if((v==='완료'||v==='위임')&&!$('edDone').value)$('edDone').value=nowDT();if(!(v==='완료'||v==='위임'))$('edDone').value='';drawEd()});
-  seg($('edCats'),S.CATS,s.cat,function(v){s.cat=v;drawEd()});
+  var el=S.catList();if(el.indexOf(s.cat)<0)el=el.concat([s.cat]); // 지운 분류의 예전 기록도 그대로 고를 수 있게
+  seg($('edCats'),el,s.cat,function(v){s.cat=v;drawEd()},function(v){return esc(v)+(S.isActiveCat(v)?'':' <small>(이전 분류)</small>')});
   $('edProg').value=s.progress;$('edPv').textContent=s.progress+'%';
   seg($('edProgQ'),['0','25','50','75','100'],String(s.progress),function(v){setProg(+v)});
   [].forEach.call($('edProgQ').children,function(b){b.textContent=b.dataset.v+'%'});
@@ -133,8 +139,8 @@ function bars(el,items){
     return '<div class="bar'+(i.total?'':' zero')+'"><span class="v">'+(i.total?N(i.total):'')+'</span><i data-a="h" data-v="'+h.toFixed(2)+'" data-d="'+dl+'" style="height:'+h.toFixed(2)+'%">'+(i.total?'<em data-a="h" data-v="'+hd.toFixed(2)+'" data-d="'+(dl+120)+'" style="height:'+hd.toFixed(2)+'%"></em>':'')+'</i><span class="x">'+i.x+'</span></div>'}).join('');
 }
 function catRows(el,R){
-  var m=R.byCat.slice(),t=R.list.length;m.sort(function(a,b){return b.total-a.total});
-  el.innerHTML=t?m.map(function(c,k){var w=(c.total*100/t).toFixed(2);return '<div class="hb"><span>'+esc(c.cat)+'</span><span class="t"><i data-a="w" data-k="hb'+esc(c.cat)+'" data-v="'+w+'" data-d="'+(k*50)+'" style="width:'+w+'%;background:'+CC[c.cat]+'"></i></span><span class="r">'+N(c.total)+'건</span></div>'}).join(''):'<div class="empty">기록 없음</div>';
+  var m=R.byCat.filter(function(c){return c.total||S.isActiveCat(c.cat)}),t=R.list.length;m.sort(function(a,b){return b.total-a.total});
+  el.innerHTML=t?m.map(function(c,k){var w=(c.total*100/t).toFixed(2);return '<div class="hb"><span>'+esc(c.cat)+oldMark(c.cat)+'</span><span class="t"><i data-a="w" data-k="hb'+esc(c.cat)+'" data-v="'+w+'" data-d="'+(k*50)+'" style="width:'+w+'%;background:'+ccOf(c.cat)+'"></i></span><span class="r">'+N(c.total)+'건</span></div>'}).join(''):'<div class="empty">기록 없음</div>';
 }
 function avgTxt(R){return R.nDone?(R.avgH<24?[+(R.avgH).toFixed(1),'시간']:[+(R.avgH/24).toFixed(1),'일']):[0,'일']}
 function doneList(R,b,lim){var l=R.list.filter(function(it){var s=S.at(it,b).s;return (s==='완료'||s==='위임')&&S.isDone(it)}).sort(function(x,y){return String(x.doneAt).localeCompare(String(y.doneAt))});
@@ -164,9 +170,13 @@ function weeklyMinutes(){
   var a=st.week,b=S.addDays(a,6),R=S.stats(a,b),fri=S.addDays(a,4),f=d(fri);
   var dn=R.list.filter(function(it){var s=S.at(it,b).s;return s==='완료'||s==='위임'}),op=R.list.filter(function(it){var s=S.at(it,b).s;return !(s==='완료'||s==='위임')});
   var g=function(cat){var seen={},u=dn.filter(function(it){if(it.cat!==cat||seen[it.title])return false;seen[it.title]=1;return true});return u.length?u.map(function(x){return '\t\to '+x.title}).join('\n'):'\t\to -'};
-  var L=[f.getFullYear()+'/'+S.pad(f.getMonth()+1)+'/'+S.pad(f.getDate())+' 주간 회의록','-금주 업무성과','\t● 경영지원','\t– 사무업무 지원',g('사무업무 지원'),'\t– 경영업무 지원',g('경영업무 지원'),
-    '\t● 연구지원','\t– 중기부과제',g('중기부과제'),'\t– 산자부과제',g('산자부과제'),'\t– 공통',g('공통'),'\t● 학습·회의·기타',g('학습·회의·기타'),
-    '-계획대비 차질 내역'].concat(op.filter(function(it){var s=S.at(it,b).s;return s==='보류'||(it.due&&S.dOf(it.due)<=b)}).map(function(it){return '\t● '+it.title+' ('+S.at(it,b).s+(it.due?', 마감 '+md(it.due):'')+')'}))
+  // v12: 지금 버튼에 있거나 이번 주 기록이 있는 분류만. 기본 6분류는 예전 양식(경영지원·연구지원) 순서 유지
+  var has={};R.list.forEach(function(it){has[it.cat]=1});var want=function(c){return S.isActiveCat(c)||has[c]};
+  var L=[f.getFullYear()+'/'+S.pad(f.getMonth()+1)+'/'+S.pad(f.getDate())+' 주간 회의록','-금주 업무성과'];
+  [['경영지원',['사무업무 지원','경영업무 지원']],['연구지원',['중기부과제','산자부과제','공통']]].forEach(function(G){var cs=G[1].filter(want);if(!cs.length)return;L.push('\t● '+G[0]);cs.forEach(function(c){L.push('\t– '+c,g(c))})});
+  S.allCats().filter(function(c){return want(c)&&['사무업무 지원','경영업무 지원','중기부과제','산자부과제','공통'].indexOf(c)<0}).forEach(function(c){L.push('\t● '+c,g(c))});
+  L=L.concat([
+    '-계획대비 차질 내역']).concat(op.filter(function(it){var s=S.at(it,b).s;return s==='보류'||(it.due&&S.dOf(it.due)<=b)}).map(function(it){return '\t● '+it.title+' ('+S.at(it,b).s+(it.due?', 마감 '+md(it.due):'')+')'}))
     .concat(['-차주업무계획']).concat(op.filter(function(it){return !it.until}).map(function(it){return '\t● '+it.title+' ('+S.at(it,b).p+'%)'}));
   return L.join('\n');
 }
@@ -202,8 +212,8 @@ function rMonth(){
     w=S.addDays(w,7)}
   bars($('mBars'),items);
   var cm=R.byCat.filter(function(c){return c.total}).sort(function(p,q){return q.total-p.total}),t=R.list.length;
-  $('mStack').innerHTML=cm.map(function(c){var w=(c.total*100/t).toFixed(2);return '<i data-a="w" data-k="ms'+esc(c.cat)+'" data-v="'+w+'" style="width:'+w+'%;background:'+CC[c.cat]+'"></i>'}).join('');
-  $('mLeg').innerHTML=cm.length?cm.map(function(c){return '<span><i style="background:'+CC[c.cat]+'"></i>'+S.SHORT[c.cat]+' '+Math.round(c.total*100/t)+'%</span>'}).join(''):'<span>기록 없음</span>';
+  $('mStack').innerHTML=cm.map(function(c){var w=(c.total*100/t).toFixed(2);return '<i data-a="w" data-k="ms'+esc(c.cat)+'" data-v="'+w+'" style="width:'+w+'%;background:'+ccOf(c.cat)+'"></i>'}).join('');
+  $('mLeg').innerHTML=cm.length?cm.map(function(c){return '<span><i style="background:'+ccOf(c.cat)+'"></i>'+esc(S.catShort(c.cat))+(S.isActiveCat(c.cat)?'':' (이전 분류)')+' '+Math.round(c.total*100/t)+'%</span>'}).join(''):'<span>기록 없음</span>';
   anim('monthly');
 }
 function monthDoc(){
@@ -214,6 +224,31 @@ function monthDoc(){
 function profileLoad(){var p=Report.profile();$('pfName').value=p.name||'';$('pfPos').value=p.pos||'';$('pfTeam').value=p.team||''}
 function profileSave(){Report.profile({name:$('pfName').value.trim(),pos:$('pfPos').value.trim(),team:$('pfTeam').value.trim()})}
 
+/* ---------- 분류 관리 (v12) ---------- */
+function rCats(){var a=S.catCfg(),u=S.usedCats(),gone=S.allCats().filter(function(c){return !S.isActiveCat(c)});
+  $('catList').innerHTML=a.map(function(c,i){return '<div class="crow" data-c="'+esc(c.name)+'"><i class="cdot" style="background:'+esc(ccOf(c.name))+'"></i><span class="cn">'+esc(c.name)+'<small>기록 '+(u[c.name]||0)+'건</small></span>'+
+    '<button type="button" class="cb2" data-act="up" aria-label="위로"'+(i?'':' disabled')+'>↑</button><button type="button" class="cb2" data-act="down" aria-label="아래로"'+(i<a.length-1?'':' disabled')+'>↓</button>'+
+    '<button type="button" class="cb2" data-act="ren">이름</button><button type="button" class="cb2 warn" data-act="del"'+(a.length>1?'':' disabled')+'>삭제</button></div>'}).join('');
+  $('catGone').innerHTML=gone.length?'<div class="small" style="margin:12px 0 6px">버튼에 없는 분류 · 예전 기록은 그대로 집계돼요</div>'+gone.map(function(c){return '<div class="crow gone" data-c="'+esc(c)+'"><i class="cdot" style="background:'+esc(ccOf(c))+'"></i><span class="cn">'+esc(c)+'<small>기록 '+(u[c]||0)+'건 · 이전 분류</small></span><button type="button" class="cb2" data-act="back">버튼 다시 만들기</button></div>'}).join(''):'';
+  [].forEach.call(document.querySelectorAll('#catCard .crow [data-act]'),function(b){b.onclick=function(){var n=b.closest('.crow').dataset.c,act=b.dataset.act,r;
+    if(act==='up'||act==='down'){S.catMove(n,act==='up'?-1:1);rCats();drawCats();return}
+    if(act==='ren')return catDialog('ren',n);
+    if(act==='del')return catDialog('del',n);
+    if(act==='back'){r=S.catAdd(n);if(r.error)toast(catErr(r.error));else toast('「'+n+'」 버튼을 다시 만들었어요');rCats();drawCats()}}});
+}
+function catErr(e){return {empty:'이름을 적어 주세요',dup:'같은 이름의 분류가 이미 있어요',long:'20자 안으로 적어 주세요',last:'분류는 하나 이상 있어야 해요',none:'분류를 찾지 못했어요'}[e]||'바꾸지 못했어요'}
+function catDialog(kind,name){var u=S.usedCats()[name]||0;st.cdlg={kind:kind,name:name};
+  $('cdTitle').textContent=kind==='add'?'분류 추가':kind==='ren'?'분류 이름 바꾸기':'분류 삭제';
+  $('cdIn').hidden=kind==='del';$('cdIn').value=kind==='ren'?name:'';$('cdErr').textContent='';
+  $('cdMsg').innerHTML=kind==='add'?'새 업무를 기록할 때 고를 버튼이 생겨요. 이 기기에만 저장돼요.':
+    kind==='ren'?'버튼 이름만 바뀌어요. 이미 저장된 기록 '+u+'건은 「'+esc(name)+'」 그대로 남고, 통계에는 「이전 분류」로 따로 보여요.':
+    '「<b>'+esc(name)+'</b>」 버튼을 지울까요?<br>지금까지 기록한 <b>'+u+'건</b>은 지워지지 않고 그대로 남아요. 주간·월간·Word 통계에도 계속 나와요.';
+  $('cdOk').textContent=kind==='del'?'버튼 삭제':kind==='add'?'추가':'바꾸기';$('cdOk').className=kind==='del'?'warn':'pri';
+  $('catDlg').hidden=false;if(kind!=='del')setTimeout(function(){$('cdIn').focus()},30)}
+function catDlgOk(){var c=st.cdlg;if(!c)return;var v=$('cdIn').value,r=c.kind==='add'?S.catAdd(v):c.kind==='ren'?S.catRename(c.name,v):S.catRemove(c.name);
+  if(r.error){$('cdErr').textContent=catErr(r.error);return}
+  $('catDlg').hidden=true;st.cdlg=null;toast(c.kind==='add'?'「'+r.name+'」 분류를 추가했어요':c.kind==='ren'?'버튼 이름을 「'+r.name+'」(으)로 바꿨어요':'버튼을 지웠어요 · 기록은 그대로예요');rCats();drawCats()}
+
 /* ---------- 데이터 ---------- */
 function rData(){
   var db=S.data(),n=db.items.length,smp=db.items.filter(function(e){return e.sample}).length,days=S.touchDays('0000-01-01','9999-12-31').length;
@@ -221,7 +256,7 @@ function rData(){
   var tm=themePref();seg($('thSeg'),['다크','화이트','자동'],{dark:'다크',light:'화이트',auto:'자동'}[tm],function(v){setTheme({'다크':'dark','화이트':'light','자동':'auto'}[v])});
   $('thNote').textContent=tm==='auto'?'자동: 기기 설정(밝게/어둡게)을 따라가요. 지금은 '+(P===PAL.light?'화이트':'다크')+'.':'헤더의 「'+(P===PAL.light?'다크':'화이트')+'」 버튼으로도 바로 바꿀 수 있어요.';
   $('xMig').textContent=db.migratedCount?'예전 오전·오후 기록 '+(db.migratedRows||db.migratedCount)+'줄을 업무 '+db.migratedCount+'건으로 옮겼어요. 같은 업무가 끝나기 전에 여러 날 이어진 줄은 한 건으로 합쳤어요('+S.MERGE_GAP+'일 안). 원래 기록(workreporter.v1)은 손대지 않고 그대로 두었어요.':'예전 형식 기록이 없어서 옮길 것이 없었어요.';
-  profileLoad();anim('data');
+  rCats();profileLoad();anim('data');
   $('xRate').textContent='달성률 = (완료 + 위임) ÷ 전체. 전체는 그 기간에 열려 있던(진행된) 업무 수, 완료는 그 기간 안에 완료·위임 처리된 업무 수예요. 일간 달성률은 보류를 빼고 계산해요(주간·월간은 보류 포함).';
 }
 function download(name,text,type){
@@ -266,6 +301,11 @@ function bind(){
     rd.onload=function(){var out=$('imResult');out.hidden=false;
       try{var r=S.importText(rd.result);out.textContent=f.name+': 새로 추가 '+r.added+'건'+(r.merged?' · 기존 업무에 이어 붙임 '+r.merged+'줄':'')+' · 중복 건너뜀 '+r.dup+'건'+(r.updated?' (완료로 갱신 '+r.updated+'건)':'')+(r.bad?' · 날짜/내용 없는 줄 '+r.bad+'건 제외':'')+(r.notes?' · 메모 '+r.notes+'건':'')}
       catch(e){out.textContent='가져오기 실패: '+e.message}inp.value='';rData()};rd.readAsText(f,'utf-8')};
+  $('catAdd').onclick=function(){catDialog('add','')};
+  $('catReset').onclick=function(){if(!confirm('분류 버튼을 처음 6개로 되돌릴까요? 기록은 그대로예요.'))return;S.catReset();rCats();drawCats();toast('기본 분류로 되돌렸어요')};
+  $('cdOk').onclick=catDlgOk;$('cdCancel').onclick=function(){$('catDlg').hidden=true;st.cdlg=null};
+  $('catDlg').onclick=function(ev){if(ev.target===this){this.hidden=true;st.cdlg=null}};
+  $('cdIn').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();catDlgOk()}};
   $('sampleAdd').onclick=function(){var n=S.addSample();toast('예시 업무 '+n+'건 추가');rData()};
   $('sampleDel').onclick=function(){if(!confirm('예시 데이터만 지울까요?'))return;toast('예시 '+S.removeSample()+'건 삭제');rData()};
   $('allDel').onclick=function(){var n=S.items().length;if(!n)return;if(!confirm('모든 기록('+n+'건)을 지울까요?'))return;if(!confirm('전체 기록을 지워요. 백업 먼저 하세요. 정말 지울까요?'))return;S.clearAll();rData();toast('전체 삭제')};

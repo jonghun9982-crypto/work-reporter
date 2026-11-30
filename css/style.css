@@ -166,3 +166,27 @@ input[type=range]{width:100%;margin-top:10px;accent-color:var(--acBar);height:28
 .grp.hold.open .holdTog{margin-bottom:6px}
 .car{color:var(--sub);font-size:12px;margin-left:2px}
 .hx{color:var(--amber)}
+/* v12 분류 관리 */
+.crow{display:flex;align-items:center;gap:6px;padding:9px 0;border-top:1px solid var(--line)}
+#catList .crow:first-child{border-top:0;margin-top:6px}
+.cdot{width:10px;height:10px;border-radius:3px;flex:none}
+.cn{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--hi);word-break:keep-all;overflow-wrap:anywhere}
+.cn small{display:block;font-size:11px;font-weight:500;color:var(--sub);margin-top:1px}
+.cb2{min-width:34px;min-height:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--input);font-size:12.5px;font-weight:600;color:var(--txt)}
+.cb2.warn{color:var(--amber)}
+.cb2:disabled{opacity:.35}
+.crow.gone .cn{color:var(--sub)}
+.crow.gone .cb2{color:var(--acTx)}
+.lnkbtn{display:block;width:100%;margin-top:10px;font-size:12px;color:var(--sub);text-decoration:underline;min-height:32px}
+.catEdit{border-style:dashed!important;color:var(--sub)!important;background:transparent!important}
+.chip.gone{border:1px dashed var(--line);background:transparent;color:var(--sub)}
+.oldc{font-style:normal;font-size:10px;color:var(--sub);border:1px dashed var(--line);border-radius:5px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.dlg-bg{align-items:center;padding:20px}
+.dlg{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px 16px;box-shadow:var(--shadow)}
+.dlg .small{line-height:1.6}
+.dlg input{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;background:var(--input);color:var(--hi)}
+.dlg input[hidden]{display:none}
+.cderr{min-height:18px;font-size:12px;color:var(--amber);margin-top:6px;font-weight:600}
+.dlg .sbtns{grid-template-columns:1fr 1.3fr;margin-top:8px}
+.sbtns button.warn.pri,.dlg .sbtns button.warn{background:var(--amber);border-color:var(--amber);color:#fff}
+.hb .oldc{display:block;margin:2px 0 0;width:max-content}

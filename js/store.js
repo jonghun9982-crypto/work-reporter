@@ -11,6 +11,30 @@ var CATS=['사무업무 지원','경영업무 지원','중기부과제','산자�
 var SHORT={'사무업무 지원':'사무','경영업무 지원':'경영업무','중기부과제':'중기부','산자부과제':'산자부','공통':'공통','학습·회의·기타':'학습·회의·기타'};
 var COLOR={'사무업무 지원':'#A3ABBA','경영업무 지원':'#7C93FF','중기부과제':'#3FBFB0','산자부과제':'#A08BFF','공통':'#FF8FB1','학습·회의·기타':'#86C46A'};
 var TINT={'사무업무 지원':'#252B36','경영업무 지원':'#1E2648','중기부과제':'#123230','산자부과제':'#2A2347','공통':'#3A1E2B','학습·회의·기타':'#1C3220'};
+/* v12: 분류 버튼은 기기마다 자유롭게 (키 workreporter.categories). 기록에 저장된 분류 이름은 절대 바꾸지 않음 */
+var CKEY='workreporter.categories';
+var PALX=['#F59E6B','#5FB7F0','#E57BD6','#9BD35A','#F2C14E','#B79CFF','#FF8A8A','#4FC3A1','#6FA8FF','#C9A66B','#E0A3FF','#7FD1E8'];
+function hashC(n){var h=0;n=String(n);for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))|0;return PALX[Math.abs(h)%PALX.length]}
+function catCfg(){var j=read(CKEY),out=[],seen={};
+  if(j&&Array.isArray(j.cats))j.cats.forEach(function(c){var n=norm(c&&c.name);if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push({name:n,color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:(COLOR[n]||hashC(n))})}});
+  return out.length?out:CATS.map(function(n){return {name:n,color:COLOR[n]}})}
+function catList(){return catCfg().map(function(c){return c.name})}
+function saveCats(a){try{localStorage.setItem(CKEY,JSON.stringify({version:1,cats:a,updatedAt:new Date().toISOString()}));return true}catch(e){return false}}
+function catIdx(a,n){n=norm(n).toLowerCase();for(var i=0;i<a.length;i++)if(a[i].name.toLowerCase()===n)return i;return -1}
+function catCheck(a,n,skip){n=norm(n);if(!n)return 'empty';if(n.length>20)return 'long';var i=catIdx(a,n);if(i>=0&&i!==skip)return 'dup';return ''}
+function catAdd(n){var a=catCfg(),e=catCheck(a,n);if(e)return {error:e};n=norm(n);
+  var used={};a.forEach(function(c){used[c.color]=1});var col=COLOR[n]||PALX.filter(function(x){return !used[x]})[0]||hashC(n);
+  a.push({name:n,color:col});saveCats(a);return {ok:true,name:n}}
+function catRename(o,n){var a=catCfg(),i=catIdx(a,o);if(i<0)return {error:'none'};var e=catCheck(a,n,i);if(e)return {error:e};a[i].name=norm(n);saveCats(a);return {ok:true,name:a[i].name}}
+function catRemove(n){var a=catCfg(),i=catIdx(a,n);if(i<0)return {error:'none'};if(a.length<=1)return {error:'last'};a.splice(i,1);saveCats(a);return {ok:true}}
+function catMove(n,d){var a=catCfg(),i=catIdx(a,n),j=i+d;if(i<0||j<0||j>=a.length)return {error:'edge'};var t=a[i];a[i]=a[j];a[j]=t;saveCats(a);return {ok:true}}
+function catReset(){try{localStorage.removeItem(CKEY)}catch(e){}return {ok:true}}
+function isActiveCat(n){return catIdx(catCfg(),n)>=0}
+// 버튼에 없는 분류(지웠거나 이름을 바꾸기 전 이름)도 기록이 있으면 그대로 보여 줌
+function usedCats(){var m={};db.items.forEach(function(it){if(it.cat)m[it.cat]=(m[it.cat]||0)+1});return m}
+function allCats(){var l=catList(),u=usedCats(),x=Object.keys(u).filter(function(k){return catIdx(catCfg(),k)<0}).sort(function(a,b){var ia=CATS.indexOf(a),ib=CATS.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b)});return l.concat(x)}
+function catColor(n){var a=catCfg(),i=catIdx(a,n);return i>=0?a[i].color:(COLOR[n]||hashC(n))}
+function catShort(n){return SHORT[n]||n}
 var STATUSES=['진행 전','진행 중','보류','위임','완료'];
 var GROUPS=['진행 중','진행 전','보류','위임','완료'];
 function isDone(e){var t=e.status!=null?e.status:e.s;return t==='완료'||t==='위임'}
@@ -111,7 +135,7 @@ function ikey(it){return dOf(it.start)+'|'+norm(it.title).toLowerCase()+'|'+it.c
 function keyMap(skip){var m={};db.items.forEach(function(x){if(x.id!==skip)m[ikey(x)]=x});return m}
 function fixItem(it){
   if(STATUSES.indexOf(it.status)<0)it.status=mapStatus(it.status).status;
-  if(CATS.indexOf(it.cat)<0)it.cat=mapCat(it.cat,it.sub).cat;
+  if(!norm(it.cat))it.cat=mapCat(it.cat,it.sub).cat; // v12: 사용자가 만든 분류 이름도 그대로 둠
   it.progress=Math.max(0,Math.min(100,Math.round(+it.progress||0)));
   if(!Array.isArray(it.hist)||!it.hist.length)it.hist=[{d:dOf(it.start),p:it.progress,s:it.status}];
   if(isDone(it)&&!it.doneAt)it.doneAt=it.start;if(!isDone(it))it.doneAt='';
@@ -134,15 +158,15 @@ function spentH(it){return hoursBetween(it.start,isDone(it)?it.doneAt:(today()+'
 /* 기간 집계: 전체 = 기간에 열려 있던 업무, 완료 = 기간 끝에 완료·위임 상태(=기간 안에 완료) */
 function stats(a,b){
   var list=active(a,b),c={total:list.length,done:0};STATUSES.forEach(function(s){c[s]=0});
-  var prev=addDays(a,-1),gain=0,moved=0,doneH=[],cat=CATS.map(function(k){return {cat:k,total:0,done:0}});
+  var prev=addDays(a,-1),gain=0,moved=0,doneH=[],cat=allCats().map(function(k){return {cat:k,total:0,done:0}}),ci={};cat.forEach(function(k,i){ci[k.cat]=i});
   list.forEach(function(it){var e=at(it,b),f=startD(it)>prev?{p:0}:at(it,prev);c[e.s]++;var dn=e.s==='완료'||e.s==='위임';if(dn)c.done++;
     var gp=Math.max(0,e.p-f.p);gain+=gp;if(gp>0)moved++;if(dn&&isDone(it))doneH.push(spentH(it));
-    var k=cat[CATS.indexOf(it.cat)];k.total++;if(dn)k.done++});
+    var k=cat[ci[it.cat]];if(!k){k={cat:it.cat,total:0,done:0};ci[it.cat]=cat.length;cat.push(k)}k.total++;if(dn)k.done++});
   var avgH=doneH.length?doneH.reduce(function(s,x){return s+x},0)/doneH.length:0;
   return {list:list,c:c,rate:list.length?Math.round(c.done*100/list.length):0,gain:gain,moved:moved,avgH:avgH,nDone:doneH.length,byCat:cat};
 }
 function rate(list){var t=list.length,d=list.filter(isDone).length;return t?Math.round(d*100/t):0}
-function byCat(list){var m=CATS.map(function(c){return {cat:c,total:0,done:0}});list.forEach(function(e){var k=m[CATS.indexOf(e.cat)];k.total++;if(isDone(e))k.done++});return m}
+function byCat(list){var m=allCats().map(function(c){return {cat:c,total:0,done:0}}),ci={};m.forEach(function(k,i){ci[k.cat]=i});list.forEach(function(e){var k=m[ci[e.cat]];if(!k){k={cat:e.cat,total:0,done:0};ci[e.cat]=m.length;m.push(k)}k.total++;if(isDone(e))k.done++});return m}
 function touchDays(a,b){var r={};db.items.forEach(function(it){(it.hist||[]).forEach(function(h){if(h.d>=a&&h.d<=b)r[h.d]=1});if(isDone(it)){var x=dOf(it.doneAt);if(x>=a&&x<=b)r[x]=1}});return Object.keys(r).sort()}
 
 /* ===== 기록 바꾸기 ===== */
@@ -151,7 +175,7 @@ function touch(it,dd){var h=it.hist=it.hist||[],i;for(i=0;i<h.length;i++)if(h[i]
 function add(o){
   var st=STATUSES.indexOf(o.status)>=0?o.status:'진행 전',p=Math.max(0,Math.min(100,+o.progress||0));
   var start=normDT(o.start)||(today()+'T'+nowHM());
-  var it={id:uid(),title:norm(o.title),cat:CATS.indexOf(o.cat)>=0?o.cat:'공통',status:st,progress:p,start:start,due:normDT(o.due,'17:30'),doneAt:'',memo:o.memo||'',hist:[],createdAt:new Date().toISOString()};
+  var it={id:uid(),title:norm(o.title),cat:norm(o.cat)||catList()[0],status:st,progress:p,start:start,due:normDT(o.due,'17:30'),doneAt:'',memo:o.memo||'',hist:[],createdAt:new Date().toISOString()};
   if(o.sub&&norm(o.sub))it.sub=norm(o.sub);
   if(!it.title)return {error:'empty'};if(keyMap()[ikey(it)])return {error:'dup'};
   if(p>=100&&st!=='위임'){it.status='완료';it.progress=100}else if(p>0&&st==='진행 전')it.status='진행 중';
@@ -194,7 +218,7 @@ function note(date,v){if(v===undefined)return db.notes[date]||'';if(norm(v))db.n
 /* ===== 가져오기·내보내기 ===== */
 function mapCat(raw,sub){
   raw=norm(raw);sub=norm(sub);
-  if(CATS.indexOf(raw)>=0)return {cat:raw,sub:sub};
+  if(CATS.indexOf(raw)>=0||(raw&&(isActiveCat(raw)||usedCats()[raw])))return {cat:raw,sub:sub};
   if(SUBMAP[raw])return {cat:SUBMAP[raw],sub:sub||(SUBMAP[raw]===raw?'':raw)};
   var k=raw.replace(/\s/g,'');for(var i=0;i<CATS.length;i++)if(CATS[i].replace(/\s/g,'')===k)return {cat:CATS[i],sub:sub};
   if(/중기부|TIPS/i.test(raw))return {cat:'중기부과제',sub:sub||raw};
@@ -240,7 +264,7 @@ function parseHist(s){return String(s||'').split(';').map(function(x){var m=x.tr
 // 새 형식(항목) 한 개 → 업무
 function fromItem(x){
   var title=norm(x.title!=null?x.title:(x.text!=null?x.text:x.task));var start=normDT(x.start)||normDT(x.date,SLOT_TIME[/오후|pm/i.test(x.slot)?'오후':'오전']);
-  if(!title||!start)return null;var c=mapCat(x.cat!=null?x.cat:x.category,x.sub||x.subcategory),s=STATUSES.indexOf(x.status)>=0?{status:x.status}:mapStatus(x.status,x.done,x.progress);
+  if(!title||!start)return null;var rc=norm(x.cat!=null?x.cat:x.category),c=rc&&!SUBMAP[rc]?{cat:rc,sub:norm(x.sub||x.subcategory)}:mapCat(rc,x.sub||x.subcategory),s=STATUSES.indexOf(x.status)>=0?{status:x.status}:mapStatus(x.status,x.done,x.progress);
   var p=x.progress!==''&&x.progress!=null&&!isNaN(+x.progress)?+x.progress:(s.progress||(isDone(s)?100:0));
   var it={id:uid(),title:title,cat:c.cat,status:s.status,progress:Math.max(0,Math.min(100,Math.round(p))),start:start,due:normDT(x.due,'17:30'),doneAt:normDT(x.doneAt||x.done_at),memo:String(x.memo||''),
     hist:Array.isArray(x.hist)?x.hist.filter(function(h){return h&&normDate(h.d)}).map(function(h){return {d:normDate(h.d),p:+h.p||0,s:STATUSES.indexOf(h.s)>=0?h.s:s.status}}):parseHist(x.history),createdAt:x.createdAt||new Date().toISOString()};
@@ -275,7 +299,7 @@ function clean(it){var o={id:it.id,title:it.title,cat:it.cat,status:it.status,do
 function legacyRow(it){var h=+String(it.start).slice(11,13);return {id:it.id,date:startD(it),text:it.title,cat:it.cat,sub:it.sub,status:it.status==='진행 전'?'미완료':it.status,done:isDone(it),
   progress:it.status==='진행 중'&&it.progress>0&&it.progress<100?it.progress:undefined,slot:it.slot||(h>=13?'오후':'오전'),createdAt:it.createdAt}}
 function exportJSON(){var l=db.items.slice().sort(sortFn);
-  return JSON.stringify({app:'work-reporter',version:3,exportedAt:new Date().toISOString(),rateMode:RATE_MODE,items:l.map(clean),notes:db.notes,entries:l.map(legacyRow)},null,1)}
+  return JSON.stringify({app:'work-reporter',version:3,exportedAt:new Date().toISOString(),rateMode:RATE_MODE,items:l.map(clean),notes:db.notes,entries:l.map(legacyRow),categories:{version:1,cats:catCfg()}},null,1)}
 var CSV_HEAD='date,category,task,status,progress,slot,subcategory,done,start,due,done_at,memo,history,until,before_done';
 function exportCSV(){
   var L=[CSV_HEAD];
@@ -337,5 +361,5 @@ g.Store={RATE_MODE:RATE_MODE,KEY:KEY,KEY1:KEY1,CATS:CATS,SHORT:SHORT,COLOR:COLOR
   load:load,save:save,migrate:migrate,data:function(){return db},items:items,get:get,active:active,at:at,touched:touched,startD:startD,endD:endD,spentH:spentH,stats:stats,touchDays:touchDays,
   add:add,update:update,bump:bump,toggle:toggle,resume:resume,remove:remove,note:note,
   rate:rate,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,removeSample:removeSample,clearAll:clearAll,
-  mapCat:mapCat,mapStatus:mapStatus,preOf:preOf,MERGE_GAP:MERGE_GAP};
+  mapCat:mapCat,mapStatus:mapStatus,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
 })(window);

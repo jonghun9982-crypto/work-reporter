@@ -14,9 +14,9 @@
 var l=m==='light'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 document.documentElement.setAttribute('data-theme',l?'light':'dark');
 var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',l?'#F3F5F8':'#0E121B')})();</script>
-<link rel="manifest" href="manifest.json?v=11c">
-<link rel="apple-touch-icon" href="icon-180.png?v=11c">
-<link rel="stylesheet" href="css/style.css?v=11c">
+<link rel="manifest" href="manifest.json?v=12">
+<link rel="apple-touch-icon" href="icon-180.png?v=12">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <div class="app">
@@ -70,6 +70,11 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
   <div class="kpis" id="xKpis"></div>
   <div class="card"><div class="ct">화면 모드 <span>이 기기에만 저장</span></div>
     <div class="seg thseg" id="thSeg"></div><div class="small" style="margin-top:8px" id="thNote"></div></div>
+  <div class="card" id="catCard"><div class="ct">분류 관리 <span>이 기기에만 저장</span></div>
+    <div class="small">업무 추가 때 고르는 분류 버튼을 추가·이름 변경·삭제·순서 변경할 수 있어요. 버튼을 지우거나 이름을 바꿔도 <b>이미 저장된 기록은 원래 분류 그대로</b> 남아요.</div>
+    <div id="catList"></div><div id="catGone"></div>
+    <button class="dbtn pri" id="catAdd">+ 분류 추가</button>
+    <button class="lnkbtn" id="catReset">처음 6개 분류로 되돌리기</button></div>
   <div class="card"><div class="ct">백업 내보내기 <span>기기 바꾸기 전에 꼭</span></div>
     <button class="dbtn" id="exJson">JSON 내보내기 (전체 백업)</button>
     <button class="dbtn" id="exCsv">CSV 내보내기 (엑셀용)</button></div>
@@ -109,11 +114,20 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
     <div class="sbtns"><button type="button" class="warn" id="edDel">삭제</button><button type="button" id="edCancel">취소</button><button type="submit" class="pri">저장</button></div>
   </form>
 </div>
+<div class="sheet-bg dlg-bg" id="catDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cdTitle">
+    <div class="ct" id="cdTitle">분류</div>
+    <div class="small" id="cdMsg"></div>
+    <input type="text" id="cdIn" maxlength="20" placeholder="예: 개인 프로젝트" autocomplete="off">
+    <div class="cderr" id="cdErr"></div>
+    <div class="sbtns"><button type="button" id="cdCancel">취소</button><button type="button" class="pri" id="cdOk">확인</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
-<script src="js/store.js?v=11c"></script>
-<script src="js/anim.js?v=11c"></script>
-<script src="js/docx.js?v=11c"></script>
-<script src="js/report.js?v=11c"></script>
-<script src="js/app.js?v=11c"></script>
+<script src="js/store.js?v=12"></script>
+<script src="js/anim.js?v=12"></script>
+<script src="js/docx.js?v=12"></script>
+<script src="js/report.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>
