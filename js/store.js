@@ -150,7 +150,10 @@ function startD(it){return dOf(it.start)}
 function endD(it){if(isDone(it))return dOf(it.doneAt)||startD(it);if(it.until)return it.until;var t=today(),s=startD(it);return s>t?s:t}
 function inRange(it,a,b){return startD(it)<=b&&endD(it)>=a}
 function sortFn(a,b){return String(a.start).localeCompare(String(b.start))||(a.order||0)-(b.order||0)||String(a.createdAt).localeCompare(String(b.createdAt))}
-function active(a,b){b=b||a;return db.items.filter(function(it){return inRange(it,a,b)}).sort(sortFn)}
+function active(a,b){b=b||a;return db.items.filter(function(it){return !isDiscarded(it)&&inRange(it,a,b)}).sort(sortFn)}
+// v14: 폐기한 예전 기록은 화면·통계에서만 빠짐 (저장·백업에는 그대로 남음)
+function isDiscarded(it){return !!(it&&it.fix13&&it.fix13.discarded)}
+function liveItems(){return db.items.filter(function(it){return !isDiscarded(it)})}
 // d날 기준 상태·진행률 (기록 이력에서)
 function at(it,dd){var h=it.hist||[],r=null;for(var i=0;i<h.length;i++)if(h[i].d<=dd)r=h[i];
   if(isDone(it)&&dOf(it.doneAt)<=dd)return {s:it.status,p:it.progress};
@@ -169,7 +172,7 @@ function stats(a,b){
 }
 function rate(list){var t=list.length,d=list.filter(isDone).length;return t?Math.round(d*100/t):0}
 function byCat(list){var m=allCats().map(function(c){return {cat:c,total:0,done:0}}),ci={};m.forEach(function(k,i){ci[k.cat]=i});list.forEach(function(e){var k=m[ci[e.cat]];if(!k){k={cat:e.cat,total:0,done:0};ci[e.cat]=m.length;m.push(k)}k.total++;if(isDone(e))k.done++});return m}
-function touchDays(a,b){var r={};db.items.forEach(function(it){(it.hist||[]).forEach(function(h){if(h.d>=a&&h.d<=b)r[h.d]=1});if(isDone(it)){var x=dOf(it.doneAt);if(x>=a&&x<=b)r[x]=1}});return Object.keys(r).sort()}
+function touchDays(a,b){var r={};db.items.forEach(function(it){if(isDiscarded(it))return;(it.hist||[]).forEach(function(h){if(h.d>=a&&h.d<=b)r[h.d]=1});if(isDone(it)){var x=dOf(it.doneAt);if(x>=a&&x<=b)r[x]=1}});return Object.keys(r).sort()}
 
 /* ===== 기록 바꾸기 ===== */
 function touch(it,dd){var h=it.hist=it.hist||[],i;for(i=0;i<h.length;i++)if(h[i].d===dd){h[i].p=it.progress;h[i].s=it.status;return}
@@ -256,7 +259,18 @@ function resolveSuspect(id,start,end){var g=groupOf(id);if(!g)return {error:'non
   f.resolved=true;f.manual=true;f.auto=false;delete f.kept;f.at=now;
   g.items.slice(1).forEach(function(o){if(needDef(o)||(isDone(o)&&o.doneAt<=o.start))applyDef(o);else keepOrig(o);o.fix13.resolved=true;o.fix13.joined=it.id;o.fix13.auto=false;o.fix13.at=now});
   save();return {item:it,joined:g.items.length-1}}
-// 반복 업무 등: 묶음 기록을 각각 따로 끝난 업무로 두기 (시각 없으면 기본 2시간)
+
+/* v14: 미완료 의심 묶음 폐기 (휴지통) — 지우지 않고 fix13.discarded로 표시 → 다시 열어도 의심 목록에 안 뜸, 「되살리기」 가능 */
+function discardSuspect(id){var g=groupOf(id);if(!g)return {error:'none'};var now=new Date().toISOString();
+  g.items.forEach(function(it){var f=keepOrig(it);f.resolved=true;f.discarded=true;f.auto=false;f.at=now;if(it!==g.items[0])f.joined=g.items[0].id});
+  save();return {n:g.items.length}}
+/* v14: 프로젝트 탭에서 25·50·75를 누르면 → 묶음을 「이어진 한 프로젝트」로 보고 진행 중으로 이어감 */
+function continueSuspect(id,p,when){var g=groupOf(id);if(!g)return {error:'none'};var it=g.items[0],now=new Date().toISOString();when=normDT(when)||(today()+'T'+nowHM());
+  var f=keepOrig(it);it.status=p>0?'진행 중':'진행 전';it.progress=Math.max(0,Math.min(99,+p||0));it.doneAt='';delete it.until;delete it.preDone;touch(it,dOf(when));
+  f.resolved=true;f.manual=true;f.cont=true;f.auto=false;f.at=now;
+  g.items.slice(1).forEach(function(o){if(needDef(o)||(isDone(o)&&o.doneAt<=o.start))applyDef(o);else keepOrig(o);o.fix13.resolved=true;o.fix13.joined=it.id;o.fix13.auto=false;o.fix13.at=now});
+  save();return {item:it}}
+// (v13, 화면에서는 v14부터 안 씀) 반복 업무 등: 묶음 기록을 각각 따로 끝난 업무로 두기 (시각 없으면 기본 2시간)
 function keepSuspect(id){var g=groupOf(id);if(!g)return {error:'none'};var now=new Date().toISOString();
   g.items.forEach(function(it){if(needDef(it)||(isDone(it)&&it.doneAt<=it.start))applyDef(it);else keepOrig(it);it.fix13.resolved=true;it.fix13.kept=true;it.fix13.auto=false;it.fix13.at=now});
   save();return {item:g.items[0],n:g.items.length}}
@@ -264,8 +278,8 @@ function keepSuspect(id){var g=groupOf(id);if(!g)return {error:'none'};var now=n
 function unresolve(id){var it=get(id);if(!it||!it.fix13)return null;var ids=[id];db.items.forEach(function(o){if(o.fix13&&o.fix13.joined===id)ids.push(o.id)});
   ids.forEach(function(x){var o=get(x),f=o.fix13,r=f&&f.orig;if(r){o.status=r.status;o.progress=r.progress;o.start=r.start;o.doneAt=r.doneAt||'';if(r.until)o.until=r.until;else delete o.until;if(Array.isArray(r.hist)&&r.hist.length)o.hist=r.hist}delete o.fix13});
   save();return it}
-function fixSummary(){var a=0,m=0,k=0;db.items.forEach(function(it){var f=it.fix13;if(!f)return;if(f.resolved){if(f.joined)return;if(f.kept)k++;else m++}else if(f.auto)a++});
-  return {auto:a,manual:m,kept:k,suspect:suspects().length,off:!!db.fix13off}}
+function fixSummary(){var a=0,m=0,k=0,x=0;db.items.forEach(function(it){var f=it.fix13;if(!f)return;if(f.resolved){if(f.joined)return;if(f.discarded)x++;else if(f.kept)k++;else m++}else if(f.auto)a++});
+  return {auto:a,manual:m,kept:k,discarded:x,suspect:suspects().length,off:!!db.fix13off}}
 function resolvedList(){return db.items.filter(function(it){return it.fix13&&it.fix13.resolved&&!it.fix13.joined}).sort(function(a,b){return String(b.fix13.at).localeCompare(String(a.fix13.at))})}
 // 자동 2시간 보완 끄기(원래 값으로 되돌림) / 다시 켜기
 function setAutoFix(on){var n=0;
@@ -427,5 +441,5 @@ g.Store={RATE_MODE:RATE_MODE,KEY:KEY,KEY1:KEY1,CATS:CATS,SHORT:SHORT,COLOR:COLOR
   load:load,save:save,migrate:migrate,data:function(){return db},items:items,get:get,active:active,at:at,touched:touched,startD:startD,endD:endD,spentH:spentH,stats:stats,touchDays:touchDays,
   add:add,update:update,bump:bump,toggle:toggle,resume:resume,remove:remove,note:note,
   rate:rate,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,removeSample:removeSample,clearAll:clearAll,
-  mapCat:mapCat,mapStatus:mapStatus,DEF_H:DEF_H,isLegacy:isLegacy,suspectInfo:suspectInfo,suspects:suspects,suspectIds:suspectIds,isJoined:isJoined,autoFix:autoFix,resolveSuspect:resolveSuspect,keepSuspect:keepSuspect,unresolve:unresolve,fixSummary:fixSummary,resolvedList:resolvedList,setAutoFix:setAutoFix,renameMany:renameMany,durH:durH,tkey:tkey,histDays:histDays,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
+  mapCat:mapCat,mapStatus:mapStatus,DEF_H:DEF_H,isLegacy:isLegacy,suspectInfo:suspectInfo,suspects:suspects,discardSuspect:discardSuspect,continueSuspect:continueSuspect,isDiscarded:isDiscarded,liveItems:liveItems,groupOf:groupOf,suspectIds:suspectIds,isJoined:isJoined,autoFix:autoFix,resolveSuspect:resolveSuspect,keepSuspect:keepSuspect,unresolve:unresolve,fixSummary:fixSummary,resolvedList:resolvedList,setAutoFix:setAutoFix,renameMany:renameMany,durH:durH,tkey:tkey,histDays:histDays,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
 })(window);

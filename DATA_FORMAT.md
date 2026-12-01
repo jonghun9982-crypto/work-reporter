@@ -132,11 +132,20 @@ date,category,task,status,progress,slot,subcategory,done,start,due,done_at,memo,
 | `fix13.orig` | 보완하기 전 원래 값 `{status, progress, start, doneAt, until, hist}` — 되돌리기용 |
 | `fix13.auto` | 예전 기록 자동 보완(완료 문구 없음 → 그날 완료, 시각 없음 → 소요 2시간) |
 | `fix13.resolved` / `manual` / `kept` / `joined` | 미완료 의심 묶음을 보완함 / 시작·종료 일시 직접 입력 / 따로 끝난 업무로 둠 / 앞 기록(id)에 이어진 기록 — 지우지 않고 소요 시간 계산에서만 빠짐 |
+| `fix13.discarded` (v14) | 🗑 폐기한 미완료 의심 묶음 — 기록은 지우지 않고 남기되, 진행 중·완료 목록·통계·달력에서 모두 빠짐. 내보내기(JSON/CSV)에는 그대로 들어가고, 「되살리기」로 원래 값 복귀 |
+| `fix13.cont` (v14) | 프로젝트 탭의 보완 필요 카드에서 25·50·75를 눌러 하나의 진행 중 업무로 이어감 |
 | `origTitle` | 「평균 소요」에서 이름을 통일하기 전 처음 이름 |
 
 - 예전 기록 = `legacyId`·`legacyIds`(v1에서 옮긴 줄) 또는 `slot`(예전 오전·오후 형식으로 가져온 줄)이 있는 업무.
 - 미완료 의심 = 같은 업무(이름+분류)가 여러 날 이어졌거나, 앞 기록 마지막 날로부터 **14일 안에** 다시 나온 묶음.
 - 저장 키 `workreporter.v3` 맨 위 `fix13off: true` = 자동 보완을 끈 상태. `workreporter.v1`은 계속 읽기만 해요.
+
+### 기기 설정 키 (v14 · 업무 데이터와 별개)
+| 키 | 값 |
+|---|---|
+| `workreporter.font` | 앱 폰트 `system`(기본) · `pretendard` · `dodum` · `serif` · `mono` |
+| `workreporter.doneOpen` | 완료 누적 리스트 펼침 `1` / 숨김 `0` (기본 펼침) |
+| `workreporter.catMgrOpen` | 분류 관리 펼침 `1` / 숨김 `0` (기본 펼침) |
 
 ## 5. 중복 규칙
 - **시작 날짜 + 업무 내용 + 대분류**가 같으면 같은 업무 (공백 정리, 영문 대소문자 무시) → 다시 넣지 않음.

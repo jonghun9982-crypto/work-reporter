@@ -4,7 +4,7 @@
 html[data-theme=light]{--lime:#C6F432;--bg:#F3F5F8;--card:#FFFFFF;--line:#E3E7EE;--chip:#EEF1F5;--txt:#141A24;--sub:#5B6578;--amber:#9A5B00;--teal:#0B7A70;--undone:#8C95A6;--input:#F7F9FB;--hi:#141A24;--acTx:#4F7300;--acBar:#739F00;--onLime:#141A24;--dim:#6A7385;--chipTx:#3A4354;--track:#E3E7EE;--tabOff:#6A7385;--ov:rgba(20,26,36,.35);--toastBg:#141A24;--toastTx:#FFFFFF;--shadow:0 1px 2px rgba(20,26,36,.05);color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--txt);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--txt);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 button,input,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
 .app{max-width:430px;margin:0 auto;min-height:100vh;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
@@ -280,3 +280,34 @@ html[data-theme=light]{--red:#D0382B;--redBg:rgba(208,56,43,.08)}
 #fixKpis{margin-top:10px}
 .needfix{font-style:normal;font-weight:700;color:var(--amber)}
 .fixnote{display:block;width:100%;text-align:left;margin-top:10px;font-size:12px;color:var(--amber);font-weight:600;min-height:32px}
+
+/* ===== v14: 앱 폰트 · 접기 · 보완 필요 카드 · 휴지통 ===== */
+:root{--font-sys:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;--font-sans:var(--font-sys)}
+html[data-font=pretendard]{--font-sans:"Pretendard Variable",Pretendard,var(--font-sys)}
+html[data-font=dodum]{--font-sans:"Gowun Dodum",var(--font-sys)}
+html[data-font=serif]{--font-sans:"Gowun Batang","Noto Serif KR","AppleMyungjo","Apple Myungjo","Batang","바탕",serif}
+html[data-font=mono]{--font-sans:"Nanum Gothic Coding","D2Coding",ui-monospace,Menlo,Consolas,monospace}
+.fonts{display:grid;gap:8px}
+.fopt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--txt);min-height:56px}
+.fopt b{font-size:14.5px;color:var(--hi);display:flex;gap:6px;align-items:center;width:100%}
+.fopt b small{font-size:11px;font-weight:500;color:var(--sub);margin-left:auto}
+.fopt span{font-size:13px;color:var(--sub)}
+.fopt.on{border-color:var(--acBar);box-shadow:0 0 0 1px var(--acBar) inset}
+.fopt.on b:before{content:"✓";color:var(--acTx);font-weight:800}
+.ctt{display:flex;align-items:baseline;gap:6px;min-width:0}
+.ctt small{font-weight:400;color:var(--sub);font-size:12px}
+.ftog{flex:none;font-size:12px!important;font-weight:600;color:var(--acTx)!important;min-height:28px;padding:0 0 0 8px}
+.ct .ftog{font-weight:600}
+#pDoneCard.fold .ct,#catCard.fold .ct{margin-bottom:0}
+.morebar{display:flex;gap:6px;margin-top:10px}
+.morebar .more{margin-top:0;flex:1}
+.morebar .less{flex:0 0 auto;width:auto;padding:0 16px;border-style:solid;color:var(--acTx)}
+.pc.sus{border-style:dashed}
+.susp{font-style:normal;display:inline-block;vertical-align:2px;margin-left:6px;font-size:10.5px;font-weight:700;color:var(--amber);border:1px solid var(--amber);border-radius:6px;padding:0 5px;cursor:pointer;white-space:nowrap}
+.sush{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 0;font-size:12.5px;font-weight:700;color:var(--amber)}
+.sush span{font-size:11px;font-weight:500;color:var(--sub)}
+.trash{display:inline-grid;place-items:center;width:40px;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--red)}
+.trash svg{width:18px;height:18px}
+.fr .tag{font-style:normal;font-size:10.5px;color:var(--red);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
+.ct .ctt{font-weight:700;color:var(--hi);font-size:13px}
+.ct .ctt small{font-weight:400;color:var(--sub);font-size:12px}

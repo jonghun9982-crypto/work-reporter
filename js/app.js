@@ -25,7 +25,7 @@ function applyTheme(){var m=themePref(),l=m==='light'||(m==='auto'&&MQL&&MQL.mat
 function setTheme(m){try{localStorage.setItem(TKEY,m)}catch(e){}applyTheme();VIEWS.forEach(function(v){Anim.reset(v)});render()}
 function N(v,o){o=o||{};return '<span data-a="num" data-v="'+v+'"'+(o.dec?' data-dec="'+o.dec+'"':'')+(o.suf?' data-suf="'+o.suf+'"':'')+'>'+v+(o.suf||'')+'</span>'}
 function anim(id){Anim.run($(id),id)}
-var st={view:'projects',open:{},doneN:10,catOpen:false,mSort:'time',mN:10,asel:{},aq:'',aN:30,fN:5,day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.catList()[0],ed:null};
+var st={view:'projects',open:{},doneN:10,catOpen:false,mSort:'asc',mN:10,asel:{},aq:'',aN:30,fN:5,day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.catList()[0],ed:null};
 try{var lc=localStorage.getItem('workreporter.lastCat');if(S.catList().indexOf(lc)>=0)st.addCat=lc}catch(e){}
 function ccOf(c){return P.CC[c]||S.catColor(c)}
 function oldMark(c){return S.isActiveCat(c)?'':' <em class="oldc">이전 분류</em>'}
@@ -50,7 +50,7 @@ function show(v){
   if(VIEWS.indexOf(v)<0)v='projects';st.view=v;Anim.reset(v);
   VIEWS.forEach(function(k){$(k).classList.toggle('on',k===v)});
   [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
-  render();window.scrollTo(0,0);
+  window.scrollTo(0,0);render();
 }
 function render(){({projects:rProj,weekly:rWeek,monthly:rMonth,avg:rAvg,data:rData})[st.view]()}
 
@@ -62,11 +62,18 @@ function ringSVG(p){var r=15.5,c=2*Math.PI*r,l=c*p/100;
 function pbar(p,k){return '<div class="pg"><i><b data-a="w" data-k="'+k+'" data-v="'+p+'" style="width:'+p+'%"></b></i><span>'+N(p,{suf:'%'})+'</span></div>'}
 // 소요·경과 시간: 1시간 미만 = N분 · 하루 미만 = N시간 M분 · 그 이상 = N일 M시간
 function fmtH(h){var m=Math.max(0,Math.round(h*60));if(m<60)return m+'분';var H=Math.floor(m/60),M=m%60;if(H<24)return H+'시간'+(M?' '+M+'분':'');var D=Math.floor(H/24),HH=H%24;return D+'일'+(HH?' '+HH+'시간':'')}
+// v14: 「더 보기」로 펼친 뒤 「접기」
+function moreBar(id,total,shown,base,unit){var a=total>shown,b=shown>base&&total>base;if(!a&&!b)return '';
+  return '<div class="morebar">'+(a?'<button type="button" class="more" id="'+id+'More">더 보기 · '+(total-shown)+unit+' 더</button>':'')+(b?'<button type="button" class="more less" id="'+id+'Less">접기 ▴</button>':'')+'</div>'}
+function bindMore(id,more,less){if($(id+'More'))$(id+'More').onclick=more;if($(id+'Less'))$(id+'Less').onclick=function(){less();var c=$(id+'Less')||$(id+'More');}}
+function flag(k,def){try{var v=localStorage.getItem(k);return v===null?def:v==='1'}catch(e){return def}}
+function setFlag(k,v){try{localStorage.setItem(k,v?'1':'0')}catch(e){}}
+var TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
 function isDef(it){var f=it.fix13;return !!(f&&f.orig&&!f.manual&&(f.auto||f.kept)&&S.hoursBetween(it.start,it.doneAt)<=S.DEF_H+0.01)}
 function defTag(it){return isDef(it)?' <em class="deft">기본 2시간</em>':''}
 
 /* ---------- 프로젝트 (v13: 일간 대체) ---------- */
-function openItems(){return S.items().filter(function(it){return !S.isDone(it)&&!it.until})}
+function openItems(){return S.liveItems().filter(function(it){return !S.isDone(it)&&!it.until})}
 function byStartDesc(a,b){return String(b.start).localeCompare(String(a.start))||String(b.createdAt).localeCompare(String(a.createdAt))}
 function byDoneDesc(a,b){return String(b.doneAt).localeCompare(String(a.doneAt))||String(b.start).localeCompare(String(a.start))}
 function elTxt(it){return S.startD(it)>S.today()||it.start>nowDT()?'시작 전':fmtH(S.spentH(it))+' 경과'}
@@ -77,6 +84,18 @@ function pcard(it){var op=!!st.open[it.id],p=it.progress;
     '<div class="pbtns"><button type="button" class="mini" data-act="ed">수정</button><button type="button" class="mini" data-act="dele">위임 처리</button><button type="button" class="mini" data-act="hold">'+(it.status==='보류'?'보류 풀기':'보류')+'</button></div></div>':'';
   return '<div class="card pc'+(op?' open':'')+'" data-id="'+it.id+'"><div class="pt"><div class="pn">'+esc(it.title)+'</div><button type="button" class="ptog" aria-expanded="'+op+'">'+(op?'숨기기 ▴':'펼치기 ▾')+'</button></div>'+
     pbar(p,'p'+it.id)+'<div class="pq">'+q+'<span class="el" data-el="'+it.id+'">'+elTxt(it)+'</span></div>'+det+'</div>'}
+function susProg(g){var l=g.items[g.items.length-1];return S.isDone(l)?S.preOf(l).p:l.progress}
+function scard(g){var op=!!st.open['s'+g.id],f=g.items[0],p=susProg(g);
+  var q=[25,50,75,100].map(function(v){return '<button type="button" class="q'+(p>=v?' on':'')+(v===100?' q100':'')+'" data-q="'+v+'" aria-label="'+v+'%로 기록">'+v+'</button>'}).join('');
+  var det=op?'<div class="pdet"><div class="meta"><span class="chip'+(S.isActiveCat(g.cat)?'':' gone')+'">'+esc(g.cat)+'</span><span>예전 기록 '+g.items.length+'건</span></div>'+
+    '<div class="when">기록일 '+g.days.map(md).join(' · ')+'</div><div class="when">25·50·75 = 이어서 진행 · 100 = 지금 완료</div>'+
+    '<div class="pbtns"><button type="button" class="mini" data-act="gofix">시작·종료 일시 넣기 ›</button><button type="button" class="trash" data-act="trash" aria-label="폐기" title="폐기">'+TRASH+'</button></div></div>':'';
+  return '<div class="card pc sus'+(op?' open':'')+'" data-gid="'+g.id+'"><div class="pt"><div class="pn">'+esc(g.title)+'<em class="susp" data-act="gofix" role="button">보완 필요</em></div><button type="button" class="ptog" aria-expanded="'+op+'">'+(op?'숨기기 ▴':'펼치기 ▾')+'</button></div>'+
+    pbar(p,'s'+g.id)+'<div class="pq">'+q+'<span class="el" data-sel="'+g.id+'">'+fmtH(S.hoursBetween(f.start,nowDT()))+' 경과</span></div>'+det+'</div>'}
+function goFix(id){show('data');setTimeout(function(){var x=document.querySelector('#fixList .fx[data-id="'+id+'"]')||$('fixCard');if(x)x.scrollIntoView({block:'center'})},40)}
+function trashGroup(id,then){var g=S.groupOf(id);if(!g)return;
+  if(!confirm('「'+g.title+'」 기록 '+g.items.length+'건을 폐기할까요?\n진행 중 목록·통계에서 빠져요. 원래 기록은 남아 있어 「보완한 항목 보기」에서 되살릴 수 있어요.'))return;
+  S.discardSuspect(id);toast('폐기했어요 · 되살리기는 보완·설정에서');then()}
 function drow(it){var op=!!st.open['d'+it.id],sus=st.sus&&st.sus[it.id];
   return '<div class="drow'+(op?' open':'')+'" data-id="'+it.id+'"><button type="button" class="dtb"><span class="dn">'+esc(it.title)+(it.status==='위임'?' <em class="dlg8">위임</em>':'')+'</span>'+
     '<span class="dm">'+esc(mdt(it.doneAt))+' 완료 · '+(sus?'<em class="needfix">시간 보완 필요</em>':'소요 <b>'+fmtH(S.durH(it))+'</b>'+defTag(it))+'</span></button>'+
@@ -84,16 +103,19 @@ function drow(it){var op=!!st.open['d'+it.id],sus=st.sus&&st.sus[it.id];
       '<div class="pbtns"><button type="button" class="mini" data-act="reopen">다시 열기</button><button type="button" class="mini" data-act="ed">수정</button></div></div>':'')+'</div>'}
 function rProj(){st.sus=S.suspectIds();
   var all=openItems(),hold=all.filter(function(it){return it.status==='보류'}).sort(byStartDesc),act=all.filter(function(it){return it.status!=='보류'}).sort(byStartDesc);
-  var done=S.items().filter(function(it){return S.isDone(it)&&!S.isJoined(it)}).sort(byDoneDesc),td=S.today(),tdn=done.filter(function(it){return S.dOf(it.doneAt)===td}).length;
-  var x=d(td);$('pSub').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+') · 진행 중 '+act.length+'건 · 오늘 완료 '+tdn+'건';
-  $('pOpenN').textContent=act.length;drawCats();
-  $('pList').innerHTML=act.length?act.map(pcard).join(''):'<div class="card"><div class="empty">진행 중인 프로젝트가 없어요. 위에서 이름만 적고 추가해 주세요.</div></div>';
+  var done=S.liveItems().filter(function(it){return S.isDone(it)&&!S.isJoined(it)}).sort(byDoneDesc),td=S.today(),tdn=done.filter(function(it){return S.dOf(it.doneAt)===td}).length;
+  var x=d(td);$('pSub').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+') · 진행 중 '+(act.length+S.suspects().length)+'건 · 오늘 완료 '+tdn+'건';
+  var SG=S.suspects();$('pOpenN').textContent=act.length+SG.length;drawCats();
+  $('pList').innerHTML=(act.length?act.map(pcard).join(''):(SG.length?'':'<div class="card"><div class="empty">진행 중인 프로젝트가 없어요. 위에서 이름만 적고 추가해 주세요.</div></div>'))+
+    (SG.length?'<div class="sush">보완 필요 '+SG.length+'건 <span>예전 기록 · 2주 안에 다시 나온 업무</span></div>'+SG.map(scard).join(''):'');
   var ho=false;try{ho=localStorage.getItem('workreporter.holdOpen')==='1'}catch(e){}
   $('pHold').innerHTML=hold.length?'<div class="card grp hold'+(ho?' open':'')+'"><button type="button" class="ct holdTog" id="holdTog" aria-expanded="'+ho+'"><span class="gt"><i style="background:'+STC['보류']+'"></i>보류 <em>'+hold.length+'건</em> <b class="car">'+(ho?'▾':'▸')+'</b></span><span>달성률 계산은 그대로</span></button></div>'+(ho?hold.map(pcard).join(''):''):'';
   var lim=st.doneN;
-  $('pDone').innerHTML=done.length?done.slice(0,lim).map(drow).join('')+(done.length>lim?'<button type="button" class="more" id="pMore">더 보기 · '+(done.length-lim)+'건 더</button>':''):'<div class="empty">100을 누르면 여기에 쌓여요</div>';
+  var dOpen=flag('workreporter.doneOpen',true);$('pDoneCard').classList.toggle('fold',!dOpen);$('pDoneTog').textContent=dOpen?'숨기기 ▴':'펼치기 ▾ · '+done.length+'건';$('pDoneTog').setAttribute('aria-expanded',String(dOpen));
+  $('pDone').hidden=!dOpen;
+  $('pDone').innerHTML=!dOpen?'':done.length?done.slice(0,lim).map(drow).join('')+moreBar('p',done.length,Math.min(lim,done.length),10,'건'):'<div class="empty">100을 누르면 여기에 쌓여요</div>';
   if($('holdTog'))$('holdTog').onclick=function(){try{localStorage.setItem('workreporter.holdOpen',ho?'0':'1')}catch(e){}rProj()};
-  if($('pMore'))$('pMore').onclick=function(){st.doneN+=10;rProj()};
+  bindMore('p',function(){st.doneN+=10;rProj()},function(){st.doneN=10;rProj();$('pDoneCard').scrollIntoView({block:'start'})});
   [].forEach.call(document.querySelectorAll('#projects .pc'),function(c){var id=c.dataset.id;
     c.querySelector('.ptog').onclick=function(){st.open[id]=!st.open[id];rProj()};
     c.querySelector('.pn').onclick=function(){st.open[id]=!st.open[id];rProj()};
@@ -103,6 +125,15 @@ function rProj(){st.sus=S.suspectIds();
       if(a==='ed')return openEd(id);
       if(a==='dele'){S.update(id,{status:'위임'},nowDT());toast('위임 처리 · 완료로 계산해요');rProj()}
       if(a==='hold'){S.update(id,{status:it.status==='보류'?(it.progress>0?'진행 중':'진행 전'):'보류'},nowDT());rProj()}}})});
+  [].forEach.call(document.querySelectorAll('#projects .pc.sus'),function(c){var id=c.dataset.gid;
+    c.querySelector('.ptog').onclick=function(){st.open['s'+id]=!st.open['s'+id];rProj()};
+    [].forEach.call(c.querySelectorAll('[data-act=gofix]'),function(b){b.onclick=function(ev){ev.stopPropagation();goFix(id)}});
+    if(c.querySelector('[data-act=trash]'))c.querySelector('[data-act=trash]').onclick=function(){trashGroup(id,rProj)};
+    [].forEach.call(c.querySelectorAll('[data-q]'),function(b){b.onclick=function(){var v=+b.dataset.q,g=S.groupOf(id);if(!g)return;
+      if(v===100){if(!confirm('「'+g.title+'」을 지금 완료로 기록할까요?\n시작 '+mdt(g.items[0].start)+' → 지금 완료. 시각을 직접 넣으려면 보완·설정 탭에서 입력해 주세요.'))return;
+        var r=S.resolveSuspect(id,g.items[0].start,nowDT());if(r.error){toast('완료하지 못했어요');return}toast('보완 완료 · 소요 '+fmtH(S.durH(r.item)))}
+      else{S.continueSuspect(id,v,nowDT());toast('이어진 프로젝트로 진행해요 · '+v+'%')}
+      delete st.open['s'+id];rProj()}})});
   [].forEach.call(document.querySelectorAll('#pDone .drow'),function(r){var id=r.dataset.id;
     r.querySelector('.dtb').onclick=function(){st.open['d'+id]=!st.open['d'+id];rProj()};
     [].forEach.call(r.querySelectorAll('[data-act]'),function(b){b.onclick=function(){if(b.dataset.act==='ed')return openEd(id);
@@ -110,7 +141,8 @@ function rProj(){st.sus=S.suspectIds();
   anim('projects');
 }
 // 경과 시간은 30초마다 다시 계산 (화면 전체를 다시 그리지 않음)
-setInterval(function(){if(st.view!=='projects')return;[].forEach.call(document.querySelectorAll('[data-el]'),function(s){var it=S.get(s.dataset.el);if(it)s.textContent=elTxt(it)})},30000);
+setInterval(function(){if(st.view!=='projects')return;[].forEach.call(document.querySelectorAll('[data-el]'),function(s){var it=S.get(s.dataset.el);if(it)s.textContent=elTxt(it)});
+  [].forEach.call(document.querySelectorAll('[data-sel]'),function(s){var it=S.get(s.dataset.sel);if(it)s.textContent=fmtH(S.hoursBetween(it.start,nowDT()))+' 경과'})},30000);
 function drawCats(){var l=S.catList();if(l.indexOf(st.addCat)<0)st.addCat=l[0];
   $('catCur').textContent=st.addCat;$('catBox').hidden=!st.catOpen;$('catTog').setAttribute('aria-expanded',String(!!st.catOpen));$('catTogTx').textContent=st.catOpen?'숨기기 ▴':'펼치기 ▾';
   seg($('addCats'),l,st.addCat,function(v){st.addCat=v;try{localStorage.setItem('workreporter.lastCat',v)}catch(e){}drawCats()});
@@ -170,7 +202,7 @@ function rWeek(){
   var order=['완료','위임','진행 중','보류','진행 전'],tot=c.total;
   $('wStack').innerHTML=tot?order.map(function(s){var w=c[s]?(c[s]*100/tot).toFixed(2):0;return '<i data-a="w" data-k="st'+s+'" data-v="'+w+'" style="width:'+w+'%;background:'+STC[s]+'"></i>'}).join(''):'';
   $('wLeg').innerHTML=order.filter(function(s){return c[s]}).map(function(s){return '<span><i style="background:'+STC[s]+'"></i>'+s+' '+c[s]+'</span>'}).join('');
-  bars($('wBars'),days.map(function(s){var l=S.items().filter(function(it){return S.touched(it,s)});
+  bars($('wBars'),days.map(function(s){var l=S.liveItems().filter(function(it){return S.touched(it,s)});
     return {x:WD[d(s).getDay()],total:l.length,done:l.filter(function(it){return S.isDone(it)&&S.dOf(it.doneAt)===s}).length}}));
   catRows($('wCats'),R);
   $('wDone').innerHTML=doneList(R,S.addDays(a,6),6);
@@ -197,29 +229,41 @@ function copyText(t){
 }
 
 /* ---------- 월간 (v13: 상단 6칸·날짜별 처리율 제거 → 프로젝트별 월 최종 소요 시간) ---------- */
+// 그날 손댄(진척·완료한) 업무 중 그날 기준 완료·위임 비율 (v14: 날짜별 처리율 복원)
+function dayRate(s){var l=S.liveItems().filter(function(it){return S.touched(it,s)}),n=l.filter(function(it){return S.isDone({status:S.at(it,s).s})}).length;return l.length?Math.round(n*100/l.length):0}
+function heat(p){return p<=40?0:p<=70?1:p<=90?2:3}
 function monthProjects(a,b){var g={},sus=S.suspectIds();monthProjects.skip=0;
-  S.items().forEach(function(it){if(!S.isDone(it)||S.isJoined(it))return;if(sus[it.id]){var d0=S.dOf(it.doneAt);if(d0>=a&&d0<=b)monthProjects.skip++;return}var dd=S.dOf(it.doneAt);if(dd<a||dd>b)return;
-    var k=S.tkey(it.title,'');var o=g[k]=g[k]||{title:it.title,cat:it.cat,n:0,h:0,last:'',def:0,ids:[]};
+  S.liveItems().forEach(function(it){if(!S.isDone(it)||S.isJoined(it))return;if(sus[it.id]){var d0=S.dOf(it.doneAt);if(d0>=a&&d0<=b)monthProjects.skip++;return}var dd=S.dOf(it.doneAt);if(dd<a||dd>b)return;
+    var k=S.tkey(it.title,'');var o=g[k]=g[k]||{title:it.title,cat:it.cat,n:0,h:0,last:'',first:'',def:0,ids:[]};if(!o.first||String(it.doneAt)<o.first)o.first=it.doneAt;
     o.n++;o.h+=S.durH(it);o.ids.push(it.id);if(isDef(it))o.def++;if(String(it.doneAt)>o.last){o.last=it.doneAt;o.title=it.title;o.cat=it.cat}});
   return Object.keys(g).map(function(k){return g[k]})}
 function rMonth(){
-  var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),R=S.stats(a,b),rd=S.touchDays(a,b);
+  var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),R=S.stats(a,b),rd=S.touchDays(a,b),rec={};rd.forEach(function(x){rec[x]=1});
   $('mTitle').textContent=(y!==new Date().getFullYear()?y+'년 ':'')+m+'월';
   $('mSub').textContent=rd.length?y+'.'+S.pad(m)+'.'+rd[0].slice(8)+' ~ '+S.pad(m)+'.'+rd[rd.length-1].slice(8)+' · 근무 '+rd.length+'일':y+'.'+S.pad(m)+' · 기록 없음';
+  var h=WD.slice(1).concat(['일']).map(function(w){return '<span>'+w+'</span>'}).join(''),start=1;
+  while(start<=last&&S.isWeekend(ym+'-'+S.pad(start))&&!rec[ym+'-'+S.pad(start)])start++;
+  var off=(d(ym+'-'+S.pad(start)).getDay()+6)%7;for(var k0=0;k0<off;k0++)h+='<s></s>';
+  for(var i=start;i<=last;i++){var s0=ym+'-'+S.pad(i);
+    if(rec[s0]){var p0=dayRate(s0),lv=heat(p0),tx=P.HTX[lv];h+='<s data-a="heat" data-k="c'+i+'" data-from="'+HEAT[0]+'" data-to="'+HEAT[lv]+'" data-d="'+(i*14)+'" data-tx="'+tx+'" data-txf="'+P.HTXF+'" style="background:'+HEAT[lv]+';color:'+tx+'" title="'+p0+'%">'+i+'</s>'}
+    else h+='<s style="color:'+P.EMPTY+'">'+i+'</s>'}
+  $('mCal').innerHTML=h;
+  $('mHeatLeg').innerHTML=['0~40%','41~70%','71~90%','91% 이상'].map(function(t,k){return '<span><i style="background:'+HEAT[k]+'"></i>'+t+'</span>'}).join('');
   var L=monthProjects(a,b),sum=L.reduce(function(s,o){return s+o.h},0),cnt=L.reduce(function(s,o){return s+o.n},0);
-  L.sort(st.mSort==='time'?function(p,q){return q.h-p.h||String(q.last).localeCompare(String(p.last))}:function(p,q){return String(q.last).localeCompare(String(p.last))});
+  var SORTS={asc:['월초→월말',function(p,q){return String(p.first).localeCompare(String(q.first))}],time:['소요 시간 순',function(p,q){return q.h-p.h||String(q.last).localeCompare(String(p.last))}],recent:['완료 최신순',function(p,q){return String(q.last).localeCompare(String(p.last))}]};
+  if(!SORTS[st.mSort])st.mSort='asc';L.sort(SORTS[st.mSort][1]);
   $('mProjSum').textContent=L.length?'완료 '+cnt+'건 · 합계 '+fmtH(sum):'';
   var sk=monthProjects.skip;
-  seg($('mSort'),['소요 시간 순','완료 최신순'],st.mSort==='time'?'소요 시간 순':'완료 최신순',function(v){st.mSort=v==='소요 시간 순'?'time':'recent';st.mN=10;Anim.reset('monthly');rMonth()});
+  seg($('mSort'),['asc','time','recent'],st.mSort,function(v){st.mSort=v;st.mN=10;Anim.reset('monthly');rMonth()},function(v){return SORTS[v][0]});
   var mx=Math.max.apply(null,L.map(function(o){return o.h}).concat([0.01])),lim=st.mN;
   $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o,k){var w=(o.h*100/mx).toFixed(2);
     return '<div class="mp"><div class="mpt"><span class="mpn">'+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span><b class="mph">'+fmtH(o.h)+'</b></div>'+
-      '<div class="mpm">'+esc(S.catShort(o.cat))+' · 최근 완료 '+esc(mdt(o.last))+(o.def?' · 기본 2시간 '+o.def+'건 포함':'')+'</div>'+
+      '<div class="mpm">'+esc(S.catShort(o.cat))+(st.mSort==='asc'?' · 완료 '+esc(mdt(o.first))+(o.n>1?' ~ '+esc(md(o.last)):''):' · 최근 완료 '+esc(mdt(o.last)))+(o.def?' · 기본 2시간 '+o.def+'건 포함':'')+'</div>'+
       '<i class="mpb"><b data-a="w" data-k="mp'+k+'" data-v="'+w+'" data-d="'+(k*40)+'" style="width:'+w+'%;background:'+ccOf(o.cat)+'"></b></i></div>'}).join('')+
-    (L.length>lim?'<button type="button" class="more" id="mMore">더 보기 · '+(L.length-lim)+'개 더</button>':''):'<div class="empty">이 달에 완료한 프로젝트가 없어요</div>';
+    moreBar('m',L.length,Math.min(lim,L.length),10,'개'):'<div class="empty">이 달에 완료한 프로젝트가 없어요</div>';
   if(sk)$('mProj').insertAdjacentHTML('beforeend','<button type="button" class="fixnote" data-go2="data">시간 보완이 필요한 예전 기록 '+sk+'건은 빠져 있어요 · 보완하기 ›</button>');
   [].forEach.call($('mProj').querySelectorAll('[data-go2]'),function(b){b.onclick=function(){show('data')}});
-  if($('mMore'))$('mMore').onclick=function(){st.mN+=10;rMonth()};
+  bindMore('m',function(){st.mN+=10;rMonth()},function(){st.mN=10;rMonth();$('mProjCard').scrollIntoView({block:'start'})});
   var w=S.monday(a),items=[],n=1;
   while(w<=b){var s1=w<a?a:w,e1=S.addDays(w,6)>b?b:S.addDays(w,6),hasWd=false;
     for(var q=s1;q<=e1;q=S.addDays(q,1))if(!S.isWeekend(q))hasWd=true;
@@ -268,7 +312,7 @@ function catDlgOk(){var c=st.cdlg;if(!c)return;
 
 /* ---------- 평균 소요 (v13) ---------- */
 function nk(t){return String(t||'').replace(/\s+/g,'').toLowerCase()}
-function avgGroups(){var g={},sus=S.suspectIds();S.items().forEach(function(it){if(S.isJoined(it))return;var bad=!!sus[it.id];var k=S.tkey(it.title,'');var o=g[k]=g[k]||{k:k,title:it.title,items:[],done:0,h:0,last:''};
+function avgGroups(){var g={},sus=S.suspectIds();S.liveItems().forEach(function(it){if(S.isJoined(it))return;var bad=!!sus[it.id];var k=S.tkey(it.title,'');var o=g[k]=g[k]||{k:k,title:it.title,items:[],done:0,h:0,last:''};
   o.items.push(it);if(bad){o.sus=(o.sus||0)+1;return}if(S.isDone(it)){o.done++;o.h+=S.durH(it);if(String(it.doneAt)>o.last){o.last=it.doneAt;o.title=it.title}}else if(!o.last&&String(it.start)>o.last)o.title=it.title});
   return Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return String(b.last||'').localeCompare(String(a.last||''))||a.title.localeCompare(b.title)})}
 function similar(a,b){a=nk(a);b=nk(b);if(!a||!b||a===b)return false;if(a.indexOf(b)>=0||b.indexOf(a)>=0)return Math.min(a.length,b.length)>=2;
@@ -290,13 +334,13 @@ function rAvg(){
   $('aSug').innerHTML=sug.length?'<div class="sug"><span>비슷한 이름</span>'+sug.slice(0,6).map(function(o){return '<b role="button" data-k="'+esc(o.k)+'">+ '+esc(o.title)+'</b>'}).join('')+(sug.length>1?'<b role="button" class="all" data-k="*">모두 함께 선택</b>':'')+'</div>':'';
   $('aList').innerHTML=F.length?F.slice(0,lim).map(function(o){var av=o.done?fmtH(o.h/o.done):'진행 중';
     return '<label class="arow'+(st.asel[o.k]?' on':'')+'"><input type="checkbox" data-k="'+esc(o.k)+'"'+(st.asel[o.k]?' checked':'')+'><span class="an">'+esc(o.title)+'<small>'+o.items.length+'건'+(o.done?' · 평균 '+av:o.sus?' · 보완 필요':' · '+av)+(o.last?' · 최근 '+esc(md(o.last)):'')+'</small></span></label>'}).join('')+
-    (F.length>lim?'<button type="button" class="more" id="aMore">더 보기 · '+(F.length-lim)+'개 더</button>':''):'<div class="empty">찾는 이름이 없어요</div>';
+    moreBar('a',F.length,Math.min(lim,F.length),30,'개'):'<div class="empty">찾는 이름이 없어요</div>';
   $('aSelCard').hidden=!sel.length;
   $('aSel').innerHTML=its.slice().sort(function(a,b){return String(b.doneAt||b.start).localeCompare(String(a.doneAt||a.start))}).map(function(it){return '<button type="button" class="srow" data-id="'+it.id+'"><span class="sn">'+esc(it.title)+'<small>'+(sus[it.id]?'시간 보완 필요 · 계산 제외':S.isDone(it)?esc(mdt(it.doneAt))+' 완료':'진행 중 · 계산 제외')+(it.origTitle?' · 원래 이름 「'+esc(it.origTitle)+'」':'')+'</small></span><b>'+(sus[it.id]?'–':S.isDone(it)?fmtH(S.durH(it)):it.progress+'%')+'</b>'+(S.isDone(it)&&!sus[it.id]&&isDef(it)?'<em class="deft">기본</em>':'')+'</button>'}).join('');
   [].forEach.call($('aList').querySelectorAll('input[data-k]'),function(c){c.onchange=function(){if(c.checked)st.asel[c.dataset.k]=1;else delete st.asel[c.dataset.k];rAvg()}});
   [].forEach.call($('aSug').querySelectorAll('[data-k]'),function(b){b.onclick=function(){if(b.dataset.k==='*')sug.forEach(function(o){st.asel[o.k]=1});else st.asel[b.dataset.k]=1;rAvg()}});
   [].forEach.call($('aSel').querySelectorAll('.srow'),function(b){b.onclick=function(){openEd(b.dataset.id)}});
-  if($('aMore'))$('aMore').onclick=function(){st.aN+=30;rAvg()};
+  bindMore('a',function(){st.aN+=30;rAvg()},function(){st.aN=30;rAvg();$('aQ').scrollIntoView({block:'center'})});
   anim('avg');
 }
 function unifyDialog(){var G=avgGroups(),its=selItems(G);if(!its.length)return;var cnt={};its.forEach(function(it){cnt[it.title]=(cnt[it.title]||0)+1});
@@ -314,20 +358,28 @@ function rFix(){var F=S.fixSummary(),G=S.suspects(),lim=st.fN;
     return '<div class="fx" data-id="'+g.id+'"><div class="fxt">'+esc(g.title)+' <span class="chip">'+esc(S.catShort(g.cat))+'</span></div>'+
       '<div class="fxd">기록일 '+g.days.map(md).join(' · ')+' <span class="dim">('+g.days.length+'일'+(g.items.length>1?' · '+g.items.length+'건':'')+')</span></div>'+
       '<div class="dt2"><label>시작 일시<input type="datetime-local" class="fxS" value="'+dtv(f.start)+'"></label><label>종료 일시<input type="datetime-local" class="fxE" value="'+dtv(end)+'"></label></div>'+
-      '<div class="fxb"><button type="button" class="mini pri" data-act="ok">보완 완료</button><button type="button" class="mini" data-act="keep">따로 끝난 업무</button><span class="fxdur"></span></div><div class="cderr"></div></div>'}).join('')+
-    (G.length>lim?'<button type="button" class="more" id="fixMore">더 보기 · '+(G.length-lim)+'건 더</button>':''):'<div class="empty" style="margin-top:8px">미완료 의심 기록이 없어요</div>';
+      '<div class="fxb"><button type="button" class="mini pri" data-act="ok">보완 완료</button><button type="button" class="trash" data-act="trash" aria-label="폐기" title="폐기">'+TRASH+'</button><span class="fxdur"></span></div><div class="cderr"></div></div>'}).join('')+
+    moreBar('fix',G.length,Math.min(lim,G.length),5,'건'):'<div class="empty" style="margin-top:8px">미완료 의심 기록이 없어요</div>';
   var RL=S.resolvedList();$('fixDoneTog').textContent=(st.fixDone?'보완한 항목 숨기기':'보완한 항목 보기')+' ('+RL.length+')';$('fixDone').hidden=!st.fixDone;
-  $('fixDone').innerHTML=RL.length?RL.map(function(it){return '<div class="fr" data-id="'+it.id+'"><span class="sn">'+esc(it.title)+'<small>'+(it.fix13.kept?'따로 끝난 업무로 둠':esc(mdt(it.start))+' → '+esc(mdt(it.doneAt)))+'</small></span><b>'+fmtH(S.durH(it))+'</b><button type="button" class="mini" data-act="re">다시 고치기</button></div>'}).join(''):'<div class="empty">아직 없어요</div>';
+  $('fixDone').innerHTML=RL.length?RL.map(function(it){return '<div class="fr" data-id="'+it.id+'"><span class="sn">'+esc(it.title)+'<small>'+(it.fix13.discarded?'<em class="tag">폐기함</em> 통계에서 빠짐':it.fix13.cont?'이어서 진행 중으로 바꿈':it.fix13.kept?'따로 끝난 업무로 둠':esc(mdt(it.start))+' → '+esc(mdt(it.doneAt)))+'</small></span><b>'+(it.fix13.discarded||!S.isDone(it)?'–':fmtH(S.durH(it)))+'</b><button type="button" class="mini" data-act="re">'+(it.fix13.discarded?'되살리기':'다시 고치기')+'</button></div>'}).join(''):'<div class="empty">아직 없어요</div>';
   $('fixAuto').textContent=F.off?'자동 2시간 보완 다시 켜기':'자동 2시간 보완 되돌리기 (원래 기록으로)';
   [].forEach.call($('fixList').querySelectorAll('.fx'),function(x){var id=x.dataset.id,sI=x.querySelector('.fxS'),eI=x.querySelector('.fxE'),out=x.querySelector('.fxdur'),err=x.querySelector('.cderr');
     var up=function(){var h=sI.value&&eI.value?S.hoursBetween(sI.value,eI.value):0;out.textContent=sI.value&&eI.value&&eI.value>sI.value?'소요 '+fmtH(h):''};up();sI.oninput=eI.oninput=up;
     x.querySelector('[data-act=ok]').onclick=function(){var r=S.resolveSuspect(id,sI.value,eI.value);
       if(r.error){err.textContent={empty:'시작·종료 일시를 모두 넣어 주세요',order:'종료 일시가 시작보다 늦어야 해요',dup:'같은 날 같은 이름의 기록이 있어요'}[r.error]||'보완하지 못했어요';return}
       toast('보완했어요 · 소요 '+fmtH(S.durH(r.item)));rData()};
-    x.querySelector('[data-act=keep]').onclick=function(){S.keepSuspect(id);toast('따로 끝난 업무로 뒀어요');rData()}});
+    x.querySelector('[data-act=trash]').onclick=function(){trashGroup(id,rData)}});
   [].forEach.call($('fixDone').querySelectorAll('[data-act=re]'),function(b){b.onclick=function(){S.unresolve(b.closest('.fr').dataset.id);toast('의심 목록으로 돌려 놨어요');rData()}});
-  if($('fixMore'))$('fixMore').onclick=function(){st.fN+=5;rData()};
+  bindMore('fix',function(){st.fN+=5;rData()},function(){st.fN=5;rData();$('fixCard').scrollIntoView({block:'start'})});
 }
+/* ---------- 앱 폰트 (v14, 키 workreporter.font) ---------- */
+var FKEY='workreporter.font';
+function fontPref(){var k=document.documentElement.getAttribute('data-font')||'system';return (window.WRFONTS||[]).some(function(x){return x.k===k})?k:'system'}
+var FFAM={system:'var(--font-sys)',pretendard:'"Pretendard Variable",Pretendard,var(--font-sys)',dodum:'"Gowun Dodum",var(--font-sys)',serif:'"Gowun Batang","Noto Serif KR","AppleMyungjo","Batang",serif',mono:'"Nanum Gothic Coding","D2Coding",ui-monospace,Menlo,Consolas,monospace'};
+function rFonts(){var cur=fontPref(),L=window.WRFONTS||[];L.forEach(function(f){if(window.wrLoadFont)wrLoadFont(f.k)}); // 미리보기용으로 글꼴 목록을 그릴 때만 내려받음
+  $('fontList').innerHTML=L.map(function(f){return '<button type="button" class="fopt'+(f.k===cur?' on':'')+'" data-font="'+f.k+'" style="font-family:'+FFAM[f.k].replace(/"/g,'&quot;')+'" aria-pressed="'+(f.k===cur)+'"><b>'+esc(f.n)+'<small>'+esc(f.d)+'</small></b><span>오늘 업무 75% 완료 · 2시간 15분 경과</span></button>'}).join('');
+  [].forEach.call($('fontList').querySelectorAll('.fopt'),function(b){b.onclick=function(){var k=b.dataset.font;try{localStorage.setItem(FKEY,k)}catch(e){}
+    document.documentElement.setAttribute('data-font',k);if(window.wrLoadFont)wrLoadFont(k);rFonts();toast('앱 폰트: '+b.querySelector('b').firstChild.textContent)}})}
 /* ---------- 데이터 ---------- */
 function rData(){
   var db=S.data(),n=db.items.length,smp=db.items.filter(function(e){return e.sample}).length,days=S.touchDays('0000-01-01','9999-12-31').length;
@@ -335,7 +387,8 @@ function rData(){
   var tm=themePref();seg($('thSeg'),['다크','화이트','자동'],{dark:'다크',light:'화이트',auto:'자동'}[tm],function(v){setTheme({'다크':'dark','화이트':'light','자동':'auto'}[v])});
   $('thNote').textContent=tm==='auto'?'자동: 기기 설정(밝게/어둡게)을 따라가요. 지금은 '+(P===PAL.light?'화이트':'다크')+'.':'헤더의 「'+(P===PAL.light?'다크':'화이트')+'」 버튼으로도 바로 바꿀 수 있어요.';
   $('xMig').textContent=db.migratedCount?'예전 오전·오후 기록 '+(db.migratedRows||db.migratedCount)+'줄을 업무 '+db.migratedCount+'건으로 옮겼어요. 같은 업무가 끝나기 전에 여러 날 이어진 줄은 한 건으로 합쳤어요('+S.MERGE_GAP+'일 안). 원래 기록(workreporter.v1)은 손대지 않고 그대로 두었어요.':'예전 형식 기록이 없어서 옮길 것이 없었어요.';
-  rFix();rCats();profileLoad();anim('data');
+  rFix();rCats();rFonts();var co=flag('workreporter.catMgrOpen',true);$('catBody').hidden=!co;$('catCard').classList.toggle('fold',!co);$('catMgrTog').textContent=co?'숨기기 ▴':'펼치기 ▾';$('catMgrTog').setAttribute('aria-expanded',String(co));
+  profileLoad();anim('data');
   $('xRate').textContent='달성률 = (완료 + 위임) ÷ 전체. 전체는 그 기간에 열려 있던(진행된) 업무 수, 완료는 그 기간 안에 완료·위임 처리된 업무 수예요. 일간 달성률은 보류를 빼고 계산해요(주간·월간은 보류 포함).';
 }
 function download(name,text,type){
@@ -362,6 +415,8 @@ function bind(){
   $('aAll').onclick=function(){var G=avgGroups();(st.aq?G.filter(function(o){return qMatch(o.title,st.aq)}):G).forEach(function(o){st.asel[o.k]=1});rAvg()};
   $('aNone').onclick=function(){st.asel={};rAvg()};
   $('aUnify').onclick=unifyDialog;
+  $('pDoneTog').onclick=function(){setFlag('workreporter.doneOpen',!flag('workreporter.doneOpen',true));rProj()};
+  $('catMgrTog').onclick=function(){setFlag('workreporter.catMgrOpen',!flag('workreporter.catMgrOpen',true));rData()};
   $('fixDoneTog').onclick=function(){st.fixDone=!st.fixDone;rFix()};
   $('fixAuto').onclick=function(){var off=S.fixSummary().off;
     if(!off&&!confirm('자동으로 「그날 완료 · 2시간」 처리한 예전 기록을 원래대로 되돌릴까요? 직접 보완한 기록은 그대로예요.'))return;
@@ -395,6 +450,8 @@ function bind(){
   $('sampleDel').onclick=function(){if(!confirm('예시 데이터만 지울까요?'))return;toast('예시 '+S.removeSample()+'건 삭제');rData()};
   $('allDel').onclick=function(){var n=S.items().length;if(!n)return;if(!confirm('모든 기록('+n+'건)을 지울까요?'))return;if(!confirm('전체 기록을 지워요. 백업 먼저 하세요. 정말 지울까요?'))return;S.clearAll();rData();toast('전체 삭제')};
 }
+// v14: 앱으로 돌아오면(다른 앱·탭에서 복귀) 지금 화면 그래프를 다시 차오르게
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible')return;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(!$('sheetBg').hidden||!$('catDlg').hidden)return;Anim.reset(st.view);render()});
 window.WR={show:show,state:st,render:render,weeklyMinutes:weeklyMinutes,openEd:openEd,fmtH:fmtH,similar:similar};
 S.load();applyTheme();bind();
 var h=(location.hash||'').slice(1);if(h==='daily')h='projects';show(VIEWS.indexOf(h)>=0?h:'projects');

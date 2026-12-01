@@ -14,9 +14,21 @@
 var l=m==='light'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 document.documentElement.setAttribute('data-theme',l?'light':'dark');
 var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',l?'#F3F5F8':'#0E121B')})();</script>
-<link rel="manifest" href="manifest.json?v=13">
-<link rel="apple-touch-icon" href="icon-180.png?v=13">
-<link rel="stylesheet" href="css/style.css?v=13">
+<script>/* v14 앱 폰트: 첫 화면 전에 적용 (키 workreporter.font, 기본 = 시스템 고딕 · 웹폰트는 고른 것만 내려받음, 오프라인이면 시스템 글꼴) */
+(function(){var GF='https://fonts.googleapis.com/css2?display=swap&family=';
+window.WRFONTS=[
+ {k:'system',n:'기본 고딕',d:'시스템 글꼴 · 내려받기 없음'},
+ {k:'pretendard',n:'프리텐다드',d:'또렷하고 깔끔한 고딕',url:'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'},
+ {k:'dodum',n:'부드러운 고딕',d:'고운돋움',url:GF+'Gowun+Dodum'},
+ {k:'serif',n:'명조',d:'고운바탕 · 세리프',url:GF+'Gowun+Batang:wght@400;700'},
+ {k:'mono',n:'고정폭',d:'나눔고딕코딩 · 숫자 줄맞춤',url:GF+'Nanum+Gothic+Coding:wght@400;700'}];
+window.wrLoadFont=function(k){var f=null;WRFONTS.forEach(function(x){if(x.k===k)f=x});if(!f||!f.url||document.getElementById('wf-'+k))return;
+  var l=document.createElement('link');l.rel='stylesheet';l.href=f.url;l.id='wf-'+k;l.crossOrigin='anonymous';document.head.appendChild(l)};
+var k='system';try{k=localStorage.getItem('workreporter.font')||'system'}catch(e){}
+if(!WRFONTS.some(function(x){return x.k===k}))k='system';document.documentElement.setAttribute('data-font',k);wrLoadFont(k)})();</script>
+<link rel="manifest" href="manifest.json?v=14">
+<link rel="apple-touch-icon" href="icon-180.png?v=14">
+<link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
 <div class="app">
@@ -26,7 +38,7 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
   <header><div><div class="brand">WORK REPORTER</div><h1>프로젝트</h1><div class="d" id="pSub"></div></div>
     <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">설정</button></div></div></header>
   <form class="card" id="addForm" autocomplete="off" novalidate>
-    <div class="add"><input id="addText" placeholder="새 프로젝트 이름 (예: 11월 법인카드 정리)" maxlength="200" enterkeyhint="done"><button class="btn" type="submit">추가</button></div>
+    <div class="add"><input id="addText" placeholder="어떤 업무를 해볼까요?" maxlength="200" enterkeyhint="done"><button class="btn" type="submit">추가</button></div>
     <div class="addbar"><button type="button" class="cattog" id="catTog" aria-expanded="false"><span>분류</span> <b id="catCur"></b> <em id="catTogTx">펼치기 ▾</em></button><span class="addhint">추가한 시각부터 0%로 시작</span></div>
     <div id="catBox" hidden><div class="seg" id="addCats"></div>
       <button type="button" class="subtog" id="addMoreTog">+ 마감·소분류</button>
@@ -36,7 +48,7 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
   <div class="ptitle"><span>진행 중 <em id="pOpenN">0</em></span><span class="dim">25 · 50 · 75 · 100으로 기록 · 100 = 완료</span></div>
   <div id="pList"></div>
   <div id="pHold"></div>
-  <div class="card" id="pDoneCard"><div class="ct">완료 누적 리스트 <span>완료 시각 최신순</span></div><div id="pDone"></div></div>
+  <div class="card" id="pDoneCard"><div class="ct"><span class="ctt">완료 누적 리스트 <small>완료 시각 최신순</small></span><button type="button" class="ftog" id="pDoneTog" aria-expanded="true">숨기기 ▴</button></div><div id="pDone"></div></div>
 </section>
 
 <!-- 주간 -->
@@ -57,6 +69,8 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
 <section class="view" id="monthly">
   <header><div><div class="brand">WORK REPORTER</div><h1 id="mTitle"></h1><div class="d" id="mSub"></div></div>
     <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">설정</button></div><div class="nav"><button id="mPrev" aria-label="이전 달">‹ 이전</button><i>·</i><button id="mNext" aria-label="다음 달">다음 ›</button></div></div></header>
+  <div class="card"><div class="ct">날짜별 처리율 <span>그날 손댄 업무 중 끝낸 비율</span></div><div class="cal" id="mCal"></div>
+    <div class="leg" style="margin-top:8px" id="mHeatLeg"></div></div>
   <div class="card" id="mProjCard"><div class="ct">프로젝트별 월 최종 소요 시간 <span id="mProjSum"></span></div>
     <div class="seg sortseg" id="mSort"></div><div id="mProj"></div></div>
   <div class="card"><div class="ct">주차별 추이 <span>막대 = 그 주 업무 · 진한색 = 완료</span></div><div class="bars" id="mBars"></div></div>
@@ -83,7 +97,7 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
   <header><div><div class="brand">WORK REPORTER</div><h1>보완 · 설정</h1><div class="d">기록은 이 기기에만 저장돼요</div></div>
     <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button></div></div></header>
   <div class="card" id="fixCard"><div class="ct">과거 업무일지 보완 <span id="fixBadge"></span></div>
-    <div class="small">예전 기록 중 <b>완료 문구가 없던 업무는 그날 완료 · 소요 2시간</b>으로 봤어요. 같은 업무가 <b>2주(14일) 안에 다시 나오면</b> 이어진 일일 수 있어 아래에 모았어요. 시작·종료 일시를 넣어 주세요.</div>
+    <div class="small">예전 기록 중 <b>완료 문구가 없던 업무는 그날 완료 · 소요 2시간</b>으로 봤어요. 같은 업무가 <b>2주(14일) 안에 다시 나오면</b> 아직 안 끝난 일일 수 있어 아래에 모았어요(프로젝트 탭 진행 중에도 보여요). 시작·종료 일시를 넣거나 🗑로 폐기해 주세요.</div>
     <div class="kpis" id="fixKpis"></div>
     <div id="fixList"></div>
     <button type="button" class="lnkbtn" id="fixDoneTog">보완한 항목 보기</button><div id="fixDone" hidden></div>
@@ -91,11 +105,13 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
   <div class="kpis" id="xKpis"></div>
   <div class="card"><div class="ct">화면 모드 <span>이 기기에만 저장</span></div>
     <div class="seg thseg" id="thSeg"></div><div class="small" style="margin-top:8px" id="thNote"></div></div>
-  <div class="card" id="catCard"><div class="ct">분류 관리 <span>이 기기에만 저장</span></div>
-    <div class="small">업무 추가 때 고르는 분류 버튼을 추가·이름 변경·삭제·순서 변경할 수 있어요. 버튼을 지우거나 이름을 바꿔도 <b>이미 저장된 기록은 원래 분류 그대로</b> 남아요.</div>
+  <div class="card" id="fontCard"><div class="ct">앱 폰트 <span>이 기기에만 저장</span></div>
+    <div class="fonts" id="fontList"></div><div class="small" style="margin-top:8px">웹 글꼴은 처음 한 번 내려받아요. 인터넷이 없으면 기본 고딕으로 보여요.</div></div>
+  <div class="card" id="catCard"><div class="ct"><span class="ctt">분류 관리 <small>이 기기에만 저장</small></span><button type="button" class="ftog" id="catMgrTog" aria-expanded="true">숨기기 ▴</button></div>
+    <div id="catBody"><div class="small">업무 추가 때 고르는 분류 버튼을 추가·이름 변경·삭제·순서 변경할 수 있어요. 버튼을 지우거나 이름을 바꿔도 <b>이미 저장된 기록은 원래 분류 그대로</b> 남아요.</div>
     <div id="catList"></div><div id="catGone"></div>
     <button class="dbtn pri" id="catAdd">+ 분류 추가</button>
-    <button class="lnkbtn" id="catReset">처음 6개 분류로 되돌리기</button></div>
+    <button class="lnkbtn" id="catReset">처음 6개 분류로 되돌리기</button></div></div>
   <div class="card"><div class="ct">백업 내보내기 <span>기기 바꾸기 전에 꼭</span></div>
     <button class="dbtn" id="exJson">JSON 내보내기 (전체 백업)</button>
     <button class="dbtn" id="exCsv">CSV 내보내기 (엑셀용)</button></div>
@@ -148,10 +164,10 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="js/store.js?v=13"></script>
-<script src="js/anim.js?v=13"></script>
-<script src="js/docx.js?v=13"></script>
-<script src="js/report.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/store.js?v=14"></script>
+<script src="js/anim.js?v=14"></script>
+<script src="js/docx.js?v=14"></script>
+<script src="js/report.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>
