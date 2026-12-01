@@ -232,11 +232,17 @@ function copyText(t){
 // 그날 손댄(진척·완료한) 업무 중 그날 기준 완료·위임 비율 (v14: 날짜별 처리율 복원)
 function dayRate(s){var l=S.liveItems().filter(function(it){return S.touched(it,s)}),n=l.filter(function(it){return S.isDone({status:S.at(it,s).s})}).length;return l.length?Math.round(n*100/l.length):0}
 function heat(p){return p<=40?0:p<=70?1:p<=90?2:3}
-function monthProjects(a,b){var g={},sus=S.suspectIds();monthProjects.skip=0;
-  S.liveItems().forEach(function(it){if(!S.isDone(it)||S.isJoined(it))return;if(sus[it.id]){var d0=S.dOf(it.doneAt);if(d0>=a&&d0<=b)monthProjects.skip++;return}var dd=S.dOf(it.doneAt);if(dd<a||dd>b)return;
-    var k=S.tkey(it.title,'');var o=g[k]=g[k]||{title:it.title,cat:it.cat,n:0,h:0,last:'',first:'',def:0,ids:[]};if(!o.first||String(it.doneAt)<o.first)o.first=it.doneAt;
-    o.n++;o.h+=S.durH(it);o.ids.push(it.id);if(isDef(it))o.def++;if(String(it.doneAt)>o.last){o.last=it.doneAt;o.title=it.title;o.cat=it.cat}});
-  return Object.keys(g).map(function(k){return g[k]})}
+// v15: 이 달에 완료한 업무 + 이 달에 진행 중이던 업무. 바 = 진행도(완료·위임 100%, 진행 중은 현재 %), 같은 이름은 한 줄로 묶어 평균 진행도
+function monthActive(it,a,b){var sd=S.startD(it);if(!sd||sd>b)return false;var t=S.today();if(sd>=a)return true;if(a<=t&&t<=b)return true;return (it.hist||[]).some(function(h){return h.d>=a&&h.d<=b})}
+function monthProjects(a,b){var g={},sus=S.suspectIds(),now=nowDT();monthProjects.skip=0;
+  S.liveItems().forEach(function(it){if(S.isJoined(it))return;var dn=S.isDone(it);
+    if(sus[it.id]){if(dn){var d0=S.dOf(it.doneAt);if(d0>=a&&d0<=b)monthProjects.skip++}return}
+    if(dn){var dd=S.dOf(it.doneAt);if(dd<a||dd>b)return}else if(!monthActive(it,a,b))return;
+    var k=S.tkey(it.title,'');var o=g[k]=g[k]||{title:it.title,cat:it.cat,n:0,h:0,last:'',first:'',def:0,ids:[],nd:0,na:0,ps:0,eh:0,act:null,dlg:0};
+    var key=dn?String(it.doneAt):String(it.start||'');if(!o.first||key<o.first)o.first=key;o.n++;o.ids.push(it.id);
+    if(dn){o.nd++;o.ps+=100;o.h+=S.durH(it);if(isDef(it))o.def++;if(it.status==='위임')o.dlg++;if(String(it.doneAt)>o.last){o.last=it.doneAt;o.title=it.title;o.cat=it.cat}}
+    else{o.na++;o.ps+=Math.max(0,Math.min(99,+it.progress||0));var e=S.startD(it)>S.today()||String(it.start)>now?0:S.spentH(it);o.eh+=e;if(!o.act||String(it.start)>String(o.act.start))o.act=it;if(!o.last){o.title=it.title;o.cat=it.cat}}});
+  return Object.keys(g).map(function(k){var o=g[k];o.p=o.na?Math.round(o.ps/o.n):100;o.done=!o.na;return o})}
 function rMonth(){
   var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),R=S.stats(a,b),rd=S.touchDays(a,b),rec={};rd.forEach(function(x){rec[x]=1});
   $('mTitle').textContent=(y!==new Date().getFullYear()?y+'년 ':'')+m+'월';
@@ -249,18 +255,27 @@ function rMonth(){
     else h+='<s style="color:'+P.EMPTY+'">'+i+'</s>'}
   $('mCal').innerHTML=h;
   $('mHeatLeg').innerHTML=['0~40%','41~70%','71~90%','91% 이상'].map(function(t,k){return '<span><i style="background:'+HEAT[k]+'"></i>'+t+'</span>'}).join('');
-  var L=monthProjects(a,b),sum=L.reduce(function(s,o){return s+o.h},0),cnt=L.reduce(function(s,o){return s+o.n},0);
-  var SORTS={asc:['월초→월말',function(p,q){return String(p.first).localeCompare(String(q.first))}],time:['소요 시간 순',function(p,q){return q.h-p.h||String(q.last).localeCompare(String(p.last))}],recent:['완료 최신순',function(p,q){return String(q.last).localeCompare(String(p.last))}]};
+  var L=monthProjects(a,b),sum=L.reduce(function(s,o){return s+o.h},0),cnt=L.reduce(function(s,o){return s+o.nd},0),act=L.reduce(function(s,o){return s+o.na},0);
+  // 정렬: 진행 중 묶음도 함께 — 월초→월말 = 이 달 첫 기록(완료 일시·진행 중은 시작 일시), 소요 시간 = 완료 소요+진행 경과, 완료 최신순 = 완료 묶음 먼저(최신순) 뒤에 진행 중(최근 시작순)
+  var SORTS={asc:['월초→월말',function(p,q){return String(p.first).localeCompare(String(q.first))||String(p.title).localeCompare(String(q.title))}],
+    time:['소요 시간 순',function(p,q){return (q.h+q.eh)-(p.h+p.eh)||String(q.last).localeCompare(String(p.last))}],
+    recent:['완료 최신순',function(p,q){if(!!p.last!==!!q.last)return p.last?-1:1;return p.last?String(q.last).localeCompare(String(p.last)):String(q.act.start).localeCompare(String(p.act.start))}]};
   if(!SORTS[st.mSort])st.mSort='asc';L.sort(SORTS[st.mSort][1]);
-  $('mProjSum').textContent=L.length?'완료 '+cnt+'건 · 합계 '+fmtH(sum):'';
+  $('mProjSum').textContent=L.length?'완료 '+cnt+'건'+(act?' · 진행 중 '+act+'건':'')+' · 합계 '+fmtH(sum):'';
   var sk=monthProjects.skip;
   seg($('mSort'),['asc','time','recent'],st.mSort,function(v){st.mSort=v;st.mN=10;Anim.reset('monthly');rMonth()},function(v){return SORTS[v][0]});
-  var mx=Math.max.apply(null,L.map(function(o){return o.h}).concat([0.01])),lim=st.mN;
-  $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o,k){var w=(o.h*100/mx).toFixed(2);
-    return '<div class="mp"><div class="mpt"><span class="mpn">'+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span><b class="mph">'+fmtH(o.h)+'</b></div>'+
-      '<div class="mpm">'+esc(S.catShort(o.cat))+(st.mSort==='asc'?' · 완료 '+esc(mdt(o.first))+(o.n>1?' ~ '+esc(md(o.last)):''):' · 최근 완료 '+esc(mdt(o.last)))+(o.def?' · 기본 2시간 '+o.def+'건 포함':'')+'</div>'+
+  var lim=st.mN;
+  $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o,k){var w=o.p,right,meta=esc(S.catShort(o.cat));
+    if(o.done){right='<b class="mph">'+fmtH(o.h)+'</b><em class="mpp">'+(o.dlg===o.n?'위임':'100%')+'</em>';
+      meta+=(st.mSort==='asc'?' · 완료 '+esc(mdt(o.first))+(o.n>1?' ~ '+esc(md(o.last)):''):' · 최근 완료 '+esc(mdt(o.last)))}
+    else{right='<em class="mpp run">진행 '+o.p+'%</em>';
+      var el=o.act&&(S.startD(o.act)>S.today()||String(o.act.start)>nowDT())?'시작 전':fmtH(o.eh)+' 경과';
+      meta+=(o.nd?' · 완료 '+o.nd+'건 · 진행 중 '+o.na+'건':' · 시작 '+esc(mdt(o.act.start)))+' · <span class="mpe">'+el+'</span>'+(o.nd?' · 완료 '+fmtH(o.h):'')}
+    if(o.def)meta+=' · 기본 2시간 '+o.def+'건 포함';
+    return '<div class="mp'+(o.done?'':' run')+'" data-p="'+o.p+'" data-t="'+(o.h+o.eh).toFixed(3)+'"><div class="mpt"><span class="mpn">'+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span><span class="mpr">'+right+'</span></div>'+
+      '<div class="mpm">'+meta+'</div>'+
       '<i class="mpb"><b data-a="w" data-k="mp'+k+'" data-v="'+w+'" data-d="'+(k*40)+'" style="width:'+w+'%;background:'+ccOf(o.cat)+'"></b></i></div>'}).join('')+
-    moreBar('m',L.length,Math.min(lim,L.length),10,'개'):'<div class="empty">이 달에 완료한 프로젝트가 없어요</div>';
+    moreBar('m',L.length,Math.min(lim,L.length),10,'개'):'<div class="empty">이 달에 완료하거나 진행한 프로젝트가 없어요</div>';
   if(sk)$('mProj').insertAdjacentHTML('beforeend','<button type="button" class="fixnote" data-go2="data">시간 보완이 필요한 예전 기록 '+sk+'건은 빠져 있어요 · 보완하기 ›</button>');
   [].forEach.call($('mProj').querySelectorAll('[data-go2]'),function(b){b.onclick=function(){show('data')}});
   bindMore('m',function(){st.mN+=10;rMonth()},function(){st.mN=10;rMonth();$('mProjCard').scrollIntoView({block:'start'})});

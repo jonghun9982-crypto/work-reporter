@@ -26,9 +26,9 @@ window.wrLoadFont=function(k){var f=null;WRFONTS.forEach(function(x){if(x.k===k)
   var l=document.createElement('link');l.rel='stylesheet';l.href=f.url;l.id='wf-'+k;l.crossOrigin='anonymous';document.head.appendChild(l)};
 var k='system';try{k=localStorage.getItem('workreporter.font')||'system'}catch(e){}
 if(!WRFONTS.some(function(x){return x.k===k}))k='system';document.documentElement.setAttribute('data-font',k);wrLoadFont(k)})();</script>
-<link rel="manifest" href="manifest.json?v=14">
-<link rel="apple-touch-icon" href="icon-180.png?v=14">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="manifest" href="manifest.json?v=15">
+<link rel="apple-touch-icon" href="icon-180.png?v=15">
+<link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
 <div class="app">
@@ -164,10 +164,10 @@ if(!WRFONTS.some(function(x){return x.k===k}))k='system';document.documentElemen
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="js/store.js?v=14"></script>
-<script src="js/anim.js?v=14"></script>
-<script src="js/docx.js?v=14"></script>
-<script src="js/report.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/store.js?v=15"></script>
+<script src="js/anim.js?v=15"></script>
+<script src="js/docx.js?v=15"></script>
+<script src="js/report.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

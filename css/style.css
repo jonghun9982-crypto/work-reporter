@@ -311,3 +311,9 @@ html[data-font=mono]{--font-sans:"Nanum Gothic Coding","D2Coding",ui-monospace,M
 .fr .tag{font-style:normal;font-size:10.5px;color:var(--red);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
 .ct .ctt{font-weight:700;color:var(--hi);font-size:13px}
 .ct .ctt small{font-weight:400;color:var(--sub);font-size:12px}
+
+/* v15 월간 프로젝트 바 = 진행도 */
+.mpr{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.mpp{font-style:normal;font-size:11px;font-weight:800;color:var(--acTx);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.mpp.run{color:var(--red);background:var(--redBg);border-color:transparent;font-size:12px;padding:2px 7px}
+.mpe{color:var(--red);font-weight:700}
