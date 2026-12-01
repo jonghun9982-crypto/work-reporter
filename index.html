@@ -14,59 +14,80 @@
 var l=m==='light'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 document.documentElement.setAttribute('data-theme',l?'light':'dark');
 var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',l?'#F3F5F8':'#0E121B')})();</script>
-<link rel="manifest" href="manifest.json?v=12">
-<link rel="apple-touch-icon" href="icon-180.png?v=12">
-<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="manifest" href="manifest.json?v=13">
+<link rel="apple-touch-icon" href="icon-180.png?v=13">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
 <div class="app">
 
-<!-- 일간 -->
-<section class="view" id="daily">
-  <header><div><div class="brand">WORK REPORTER</div><h1 id="dTitle">오늘 업무</h1><div class="d" id="dSub"></div></div>
-    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">백업</button></div><div class="nav"><button id="dPrev" aria-label="이전 날">‹ 이전</button><i>·</i><button id="dNext" aria-label="다음 날">다음 ›</button></div></div></header>
-  <div class="card"><div class="ring"><div id="dRing"></div><div><div class="big" id="dBig"></div><div class="kv" id="dKv"></div></div></div>
-    <div class="stack" id="dStack" style="margin-top:12px"></div><div class="leg" id="dLeg"></div></div>
-  <form class="card" id="addForm" autocomplete="off" novalidate><div class="ct">업무 추가 <span>한 건씩 기록 · 진행률로 완료까지</span></div>
-    <div class="add"><input id="addText" placeholder="예: 11월 법인카드 내역 정리" maxlength="200" enterkeyhint="done"><button class="btn" type="submit">추가</button></div>
-    <div class="seg" id="addCats"></div>
-    <button type="button" class="subtog" id="addMoreTog">+ 시작·마감·소분류</button>
-    <div id="addMore" hidden><div class="dt2"><label>시작 일시<input type="datetime-local" id="addStart"></label><label>마감 일시 (선택)<input type="datetime-local" id="addDue"></label></div>
-      <input class="sub-in" id="addSub" placeholder="소분류 (선택)" maxlength="40"></div>
+<!-- 프로젝트 (v13: 일간 대체) -->
+<section class="view" id="projects">
+  <header><div><div class="brand">WORK REPORTER</div><h1>프로젝트</h1><div class="d" id="pSub"></div></div>
+    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">설정</button></div></div></header>
+  <form class="card" id="addForm" autocomplete="off" novalidate>
+    <div class="add"><input id="addText" placeholder="새 프로젝트 이름 (예: 11월 법인카드 정리)" maxlength="200" enterkeyhint="done"><button class="btn" type="submit">추가</button></div>
+    <div class="addbar"><button type="button" class="cattog" id="catTog" aria-expanded="false"><span>분류</span> <b id="catCur"></b> <em id="catTogTx">펼치기 ▾</em></button><span class="addhint">추가한 시각부터 0%로 시작</span></div>
+    <div id="catBox" hidden><div class="seg" id="addCats"></div>
+      <button type="button" class="subtog" id="addMoreTog">+ 마감·소분류</button>
+      <div id="addMore" hidden><div class="dt2"><label>마감 일시 (선택)<input type="datetime-local" id="addDue"></label></div>
+        <input class="sub-in" id="addSub" placeholder="소분류 (선택)" maxlength="40"></div></div>
   </form>
-  <div id="dGroups"></div>
-  <div class="card"><div class="ct">이슈 · 내일 마감</div><div class="note" id="dCarry"></div>
-    <textarea id="dNote" rows="2" placeholder="이슈나 내일 할 일을 적어 두세요"></textarea></div>
+  <div class="ptitle"><span>진행 중 <em id="pOpenN">0</em></span><span class="dim">25 · 50 · 75 · 100으로 기록 · 100 = 완료</span></div>
+  <div id="pList"></div>
+  <div id="pHold"></div>
+  <div class="card" id="pDoneCard"><div class="ct">완료 누적 리스트 <span>완료 시각 최신순</span></div><div id="pDone"></div></div>
 </section>
 
 <!-- 주간 -->
 <section class="view" id="weekly">
   <header><div><div class="brand">WORK REPORTER</div><h1 id="wTitle">이번 주</h1><div class="d" id="wSub"></div></div>
-    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">백업</button></div><div class="nav"><button id="wPrev" aria-label="이전 주">‹ 이전</button><i>·</i><button id="wNext" aria-label="다음 주">다음 ›</button></div></div></header>
-  <div class="kpis" id="wKpis"></div><div class="kpis k2" id="wKpis2"></div>
+    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">설정</button></div><div class="nav"><button id="wPrev" aria-label="이전 주">‹ 이전</button><i>·</i><button id="wNext" aria-label="다음 주">다음 ›</button></div></div></header>
+  <!-- v13: 상단 6칸 통계는 보류(숨김). 다시 보이려면 hidden만 빼면 돼요 -->
+  <div class="kpis" id="wKpis" hidden></div><div class="kpis k2" id="wKpis2" hidden></div>
+  <div class="card"><div class="ct">주간 달성률 <span>위임도 완료로 계산</span></div><div class="ring"><div id="wRing"></div><div><div class="big" id="wBig"></div><div class="kv" id="wKv"></div></div></div>
+    <div class="stack" id="wStack" style="margin-top:12px"></div><div class="leg" id="wLeg"></div></div>
   <div class="card"><div class="ct">요일별 업무와 완료 <span>막대 = 그날 진행 · 진한색 = 그날 완료</span></div><div class="bars" id="wBars"></div></div>
   <div class="card"><div class="ct">분류별 비중</div><div id="wCats"></div></div>
   <div class="card"><div class="ct">이번 주 완료한 업무 <span>완료일 · 소요 시간</span></div><div id="wDone"></div></div>
-  <div class="card"><div class="ct">진행 중인 업무 <span>이번 주 진척</span></div><div id="wOpen"></div></div>
   <div class="card" style="padding:0"><button class="cardbtn" id="wCopy">주간 회의록 형식으로 복사하기</button></div>
 </section>
 
 <!-- 월간 -->
 <section class="view" id="monthly">
   <header><div><div class="brand">WORK REPORTER</div><h1 id="mTitle"></h1><div class="d" id="mSub"></div></div>
-    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">백업</button></div><div class="nav"><button id="mPrev" aria-label="이전 달">‹ 이전</button><i>·</i><button id="mNext" aria-label="다음 달">다음 ›</button></div></div></header>
-  <div class="kpis" id="mKpis"></div><div class="kpis k2" id="mKpis2"></div>
-  <div class="card"><div class="ct">날짜별 처리율 <span>그날 손댄 업무 중 끝낸 비율</span></div><div class="cal" id="mCal"></div>
-    <div class="leg" style="margin-top:8px" id="mHeatLeg"></div></div>
+    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">설정</button></div><div class="nav"><button id="mPrev" aria-label="이전 달">‹ 이전</button><i>·</i><button id="mNext" aria-label="다음 달">다음 ›</button></div></div></header>
+  <div class="card" id="mProjCard"><div class="ct">프로젝트별 월 최종 소요 시간 <span id="mProjSum"></span></div>
+    <div class="seg sortseg" id="mSort"></div><div id="mProj"></div></div>
   <div class="card"><div class="ct">주차별 추이 <span>막대 = 그 주 업무 · 진한색 = 완료</span></div><div class="bars" id="mBars"></div></div>
   <div class="card"><div class="ct">분류별 비중</div><div class="stack" id="mStack"></div><div class="leg" id="mLeg"></div></div>
   <div class="card" style="padding:0"><button class="cardbtn" id="mDoc">월간 보고서 내려받기 (.docx)</button></div>
 </section>
 
-<!-- 데이터·백업 -->
+<!-- 평균 소요 (v13) -->
+<section class="view" id="avg">
+  <header><div><div class="brand">WORK REPORTER</div><h1>평균 소요</h1><div class="d">비슷한 이름도 함께 골라 한 프로젝트로 계산</div></div>
+    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button><button class="lnk" data-go="data">설정</button></div></div></header>
+  <div class="card hero" id="aHero"></div>
+  <div class="card"><div class="ct">프로젝트 찾기 <span id="aCount"></span></div>
+    <input type="search" id="aQ" class="sin" placeholder="이름으로 찾기 (예: TIPS 정산)" autocomplete="off" enterkeyhint="search">
+    <div class="abar"><button type="button" class="mini" id="aAll">검색 결과 모두 선택</button><button type="button" class="mini" id="aNone">선택 해제</button></div>
+    <div id="aSug"></div>
+    <div id="aList"></div></div>
+  <div class="card" id="aSelCard"><div class="ct">선택한 기록 <span>건별 소요 시간</span></div><div id="aSel"></div>
+    <button type="button" class="dbtn" id="aUnify">선택 항목 이름 통일</button></div>
+</section>
+
+<!-- 보완·설정 (v13: 예전 데이터·백업 화면 통합) -->
 <section class="view" id="data">
-  <header><div><div class="brand">WORK REPORTER</div><h1>데이터 · 백업</h1><div class="d">기록은 이 기기에만 저장돼요</div></div>
-    <div class="hr"><button class="lnk on" data-go="back">닫기</button></div></header>
+  <header><div><div class="brand">WORK REPORTER</div><h1>보완 · 설정</h1><div class="d">기록은 이 기기에만 저장돼요</div></div>
+    <div class="hr"><div class="top"><button class="thm" data-thm aria-label="화면 모드 바꾸기">화이트</button></div></div></header>
+  <div class="card" id="fixCard"><div class="ct">과거 업무일지 보완 <span id="fixBadge"></span></div>
+    <div class="small">예전 기록 중 <b>완료 문구가 없던 업무는 그날 완료 · 소요 2시간</b>으로 봤어요. 같은 업무가 <b>2주(14일) 안에 다시 나오면</b> 이어진 일일 수 있어 아래에 모았어요. 시작·종료 일시를 넣어 주세요.</div>
+    <div class="kpis" id="fixKpis"></div>
+    <div id="fixList"></div>
+    <button type="button" class="lnkbtn" id="fixDoneTog">보완한 항목 보기</button><div id="fixDone" hidden></div>
+    <button type="button" class="lnkbtn" id="fixAuto"></button></div>
   <div class="kpis" id="xKpis"></div>
   <div class="card"><div class="ct">화면 모드 <span>이 기기에만 저장</span></div>
     <div class="seg thseg" id="thSeg"></div><div class="small" style="margin-top:8px" id="thNote"></div></div>
@@ -91,12 +112,15 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
     <div class="pf"><label class="lb" for="pfName">성명</label><input type="text" id="pfName" maxlength="20" placeholder="예: 홍길동">
     <label class="lb" for="pfPos">직위</label><input type="text" id="pfPos" maxlength="20" placeholder="예: 주임">
     <label class="lb" for="pfTeam">소속/팀</label><input type="text" id="pfTeam" maxlength="30" placeholder="예: 경영지원팀"></div></div>
+  <div class="card" id="acctCard"><div class="ct">계정 · 설정 관리 <span class="soon">준비 중</span></div>
+    <div class="small">지금은 로그인 없이 <b>이 기기 브라우저에만</b> 저장돼요. 다른 기기로 옮길 때는 위의 JSON 내보내기·가져오기를 써 주세요. 계정 연결·기기 간 동기화는 나중에 여기에 생겨요.</div>
+    <button type="button" class="dbtn" disabled>계정 연결 (준비 중)</button></div>
   <div class="card"><div class="ct">예전 기록 옮기기 <span>v11</span></div><div class="small" id="xMig"></div></div>
   <div class="card"><div class="ct">달성률 계산</div><div class="small" id="xRate"></div></div>
 </section>
 </div>
 
-<nav class="tabs" id="tabs"><button data-v="daily">일간</button><button data-v="weekly">주간</button><button data-v="monthly">월간</button></nav>
+<nav class="tabs t5" id="tabs"><button data-v="projects">프로젝트</button><button data-v="weekly">주간</button><button data-v="monthly">월간</button><button data-v="avg">평균 소요</button><button data-v="data">보완·설정</button></nav>
 
 <div class="sheet-bg" id="sheetBg" hidden>
   <form class="sheet" id="edForm" autocomplete="off" novalidate>
@@ -124,10 +148,10 @@ var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('cont
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
-<script src="js/store.js?v=12"></script>
-<script src="js/anim.js?v=12"></script>
-<script src="js/docx.js?v=12"></script>
-<script src="js/report.js?v=12"></script>
-<script src="js/app.js?v=12"></script>
+<script src="js/store.js?v=13"></script>
+<script src="js/anim.js?v=13"></script>
+<script src="js/docx.js?v=13"></script>
+<script src="js/report.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

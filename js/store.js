@@ -1,4 +1,5 @@
-/* Work Reporter v11 — 데이터·계산 (업무 한 건 = 기록 한 개)
+/* Work Reporter v13 — 데이터·계산 (v13: 과거 기록 보완 fix13, 이름 통일 origTitle — 모두 선택 항목)
+   이전: v11 (업무 한 건 = 기록 한 개)
    새 저장 키: workreporter.v3  (예전 키 workreporter.v1은 읽기만 하고 절대 고치지 않음 → 되돌림용 원본) */
 (function(g){
 'use strict';
@@ -71,6 +72,7 @@ function load(){
   if(j&&Array.isArray(j.items)){db=j;['notes','legacySeen','notesSeen'].forEach(function(k){db[k]=db[k]||{}});db.items.forEach(fixItem)}
   else db=fresh();
   migrate();
+  autoFix();
 }
 /* 예전 기록(workreporter.v1) → 새 기록. 원본은 그대로 두고, 이미 옮긴 줄(id)은 다시 옮기지 않음 (여러 번 열어도 중복 없음) */
 function migrate(){
@@ -215,6 +217,70 @@ function resume(id){var it=get(id);if(!it)return null;delete it.until;touch(it,t
 function remove(id){db.items=db.items.filter(function(e){return e.id!==id});save()}
 function note(date,v){if(v===undefined)return db.notes[date]||'';if(norm(v))db.notes[date]=v;else delete db.notes[date];save()}
 
+
+/* ===== v13: 과거 업무일지 보완 =====
+   예전 기록(v1에서 옮긴 줄·예전 형식으로 가져온 줄 = legacyId/legacyIds/slot 있음) 중
+   - 완료 문구가 없던 건(그날 이후 이어서 진행하지 않은 건)은 그날 완료 · 소요 2시간으로 봄
+   - 완료였지만 시각이 없던 건(완료 시각 = 시작 시각)도 소요 2시간
+   - 같은 업무가 여러 날(14일 안)에 걸쳐 합쳐졌거나, 끝난 뒤 14일 안에 다시 나오면 「미완료 의심」 → 사용자가 시작·종료 일시를 직접 입력
+   바꾼 건은 원래 값을 it.fix13.orig에 남김(되돌리기 가능). workreporter.v1은 계속 읽기만. */
+var DEF_H=2;
+function isLegacy(it){return !!(it&&(it.legacyId||(it.legacyIds&&it.legacyIds.length)||it.slot))}
+function histDays(it){var m={};(it.hist||[]).forEach(function(h){if(h&&h.d)m[h.d]=1});var s=startD(it);if(s)m[s]=1;if(isDone(it)&&it.doneAt)m[dOf(it.doneAt)]=1;return Object.keys(m).sort()}
+function plusH(dt,h){var x=new Date(String(dt).replace('T',' ').replace(/-/g,'/'));if(isNaN(x))return dt;var e=new Date(x.getTime()+h*36e5),dd=dOf(dt);
+  var r=ymd(e)+'T'+pad(e.getHours())+':'+pad(e.getMinutes());return dOf(r)>dd?dd+'T23:59':r}
+// 같은 업무(이름+분류)의 예전 기록을 날짜순으로 이어 봄: 앞 기록 마지막 날로부터 14일 안에 다시 나오면 한 묶음(이어진 것으로 의심)
+function suspectGroups(){var by={},out=[];
+  db.items.forEach(function(it){if(!isLegacy(it)||(it.fix13&&it.fix13.resolved))return;var k=tkey(it.title,it.cat);(by[k]=by[k]||[]).push(it)});
+  Object.keys(by).forEach(function(k){var L=by[k].sort(sortFn),cur=null,last='';
+    L.forEach(function(it){var ds=histDays(it);if(cur&&gapDays(last,ds[0])<=MERGE_GAP){cur.items.push(it)}else{cur={items:[it]};out.push(cur)}last=ds[ds.length-1]>last?ds[ds.length-1]:last;if(cur.items.length===1)last=ds[ds.length-1]})});
+  return out.filter(function(g){return g.items.length>1||histDays(g.items[0]).length>1}).map(function(g){var m={};g.items.forEach(function(it){histDays(it).forEach(function(d){m[d]=1})});
+    g.days=Object.keys(m).sort();g.id=g.items[0].id;g.title=g.items[0].title;g.cat=g.items[0].cat;return g}).sort(function(a,b){return sortFn(a.items[0],b.items[0])})}
+function suspectInfo(it){var gs=suspectGroups();for(var i=0;i<gs.length;i++)if(gs[i].items.indexOf(it)>=0)return gs[i];return null}
+function suspects(){return suspectGroups()}
+function suspectIds(){var m={};suspectGroups().forEach(function(g){g.items.forEach(function(it){m[it.id]=1})});return m}
+function isJoined(it){return !!(it&&it.fix13&&it.fix13.joined)}
+function keepOrig(it){if(!it.fix13)it.fix13={v:1};if(!it.fix13.orig)it.fix13.orig={status:it.status,progress:it.progress,start:it.start,doneAt:it.doneAt||'',until:it.until||'',hist:JSON.parse(JSON.stringify(it.hist||[]))};return it.fix13}
+function applyDef(it){var f=keepOrig(it);if(!isDone(it)){it.status='완료';it.progress=100}it.doneAt=plusH(it.start,DEF_H);delete it.until;touch(it,dOf(it.doneAt));f.auto=true;f.h=DEF_H;f.at=new Date().toISOString()}
+function needDef(it){if(isDone(it))return !it.doneAt||it.doneAt<=it.start;return !!it.until&&it.until<today()}
+function autoFix(){if(db.fix13off)return 0;var n=0,sus={};suspectGroups().forEach(function(g){g.items.forEach(function(it){sus[it.id]=1})});
+  db.items.forEach(function(it){if(!isLegacy(it)||it.fix13||sus[it.id]||!needDef(it))return;applyDef(it);n++});
+  if(n)save();return n}
+// 묶음 보완: 첫 기록에 사용자가 넣은 시작·종료 일시를 쓰고, 같은 묶음의 나머지 기록은 「이어진 기록」(joined)으로 표시
+// (나머지 기록도 지우지 않음 · 소요 시간 계산에서만 빠짐)
+function groupOf(id){var gs=suspectGroups();for(var i=0;i<gs.length;i++)if(gs[i].items.some(function(it){return it.id===id}))return gs[i];var it=get(id);return it?{id:id,items:[it]}:null}
+function resolveSuspect(id,start,end){var g=groupOf(id);if(!g)return {error:'none'};var it=g.items[0];start=normDT(start);end=normDT(end);
+  if(!start||!end)return {error:'empty'};if(end<=start)return {error:'order'};
+  var c=JSON.parse(JSON.stringify(it));c.start=start;if(keyMap(it.id)[ikey(c)])return {error:'dup'};
+  var f=keepOrig(it),now=new Date().toISOString();it.start=start;it.doneAt=end;if(!isDone(it)){it.status='완료';it.progress=100}delete it.until;touch(it,dOf(end));
+  f.resolved=true;f.manual=true;f.auto=false;delete f.kept;f.at=now;
+  g.items.slice(1).forEach(function(o){if(needDef(o)||(isDone(o)&&o.doneAt<=o.start))applyDef(o);else keepOrig(o);o.fix13.resolved=true;o.fix13.joined=it.id;o.fix13.auto=false;o.fix13.at=now});
+  save();return {item:it,joined:g.items.length-1}}
+// 반복 업무 등: 묶음 기록을 각각 따로 끝난 업무로 두기 (시각 없으면 기본 2시간)
+function keepSuspect(id){var g=groupOf(id);if(!g)return {error:'none'};var now=new Date().toISOString();
+  g.items.forEach(function(it){if(needDef(it)||(isDone(it)&&it.doneAt<=it.start))applyDef(it);else keepOrig(it);it.fix13.resolved=true;it.fix13.kept=true;it.fix13.auto=false;it.fix13.at=now});
+  save();return {item:g.items[0],n:g.items.length}}
+// 보완 다시 하기: 원래 값으로 돌려 놓고 의심 목록으로 (묶음 전체)
+function unresolve(id){var it=get(id);if(!it||!it.fix13)return null;var ids=[id];db.items.forEach(function(o){if(o.fix13&&o.fix13.joined===id)ids.push(o.id)});
+  ids.forEach(function(x){var o=get(x),f=o.fix13,r=f&&f.orig;if(r){o.status=r.status;o.progress=r.progress;o.start=r.start;o.doneAt=r.doneAt||'';if(r.until)o.until=r.until;else delete o.until;if(Array.isArray(r.hist)&&r.hist.length)o.hist=r.hist}delete o.fix13});
+  save();return it}
+function fixSummary(){var a=0,m=0,k=0;db.items.forEach(function(it){var f=it.fix13;if(!f)return;if(f.resolved){if(f.joined)return;if(f.kept)k++;else m++}else if(f.auto)a++});
+  return {auto:a,manual:m,kept:k,suspect:suspects().length,off:!!db.fix13off}}
+function resolvedList(){return db.items.filter(function(it){return it.fix13&&it.fix13.resolved&&!it.fix13.joined}).sort(function(a,b){return String(b.fix13.at).localeCompare(String(a.fix13.at))})}
+// 자동 2시간 보완 끄기(원래 값으로 되돌림) / 다시 켜기
+function setAutoFix(on){var n=0;
+  if(!on){db.items.forEach(function(it){var f=it.fix13;if(!f||!f.auto||f.resolved||!f.orig)return;var o=f.orig;
+      it.status=o.status;it.progress=o.progress;it.start=o.start;it.doneAt=o.doneAt||'';if(o.until)it.until=o.until;
+      if(Array.isArray(o.hist)&&o.hist.length)it.hist=o.hist;
+      delete it.fix13;n++});db.fix13off=true;save();return n}
+  delete db.fix13off;save();return autoFix()}
+/* v13: 이름 통일 (평균 소요 탭) — 처음 이름은 origTitle에 남김 */
+function renameMany(ids,name){name=norm(name);if(!name)return {error:'empty'};var done=0,skip=0;
+  ids.forEach(function(id){var it=get(id);if(!it)return;if(norm(it.title)===name)return;var c={start:it.start,title:name,cat:it.cat};
+    if(keyMap(id)[ikey(c)]){skip++;return}if(!it.origTitle)it.origTitle=it.title;it.title=name;done++});
+  save();return {done:done,skip:skip,name:name}}
+function durH(it){return isDone(it)?hoursBetween(it.start,it.doneAt):spentH(it)}
+
 /* ===== 가져오기·내보내기 ===== */
 function mapCat(raw,sub){
   raw=norm(raw);sub=norm(sub);
@@ -269,7 +335,7 @@ function fromItem(x){
   var it={id:uid(),title:title,cat:c.cat,status:s.status,progress:Math.max(0,Math.min(100,Math.round(p))),start:start,due:normDT(x.due,'17:30'),doneAt:normDT(x.doneAt||x.done_at),memo:String(x.memo||''),
     hist:Array.isArray(x.hist)?x.hist.filter(function(h){return h&&normDate(h.d)}).map(function(h){return {d:normDate(h.d),p:+h.p||0,s:STATUSES.indexOf(h.s)>=0?h.s:s.status}}):parseHist(x.history),createdAt:x.createdAt||new Date().toISOString()};
   it.hist.forEach(function(h){if(!h.s)h.s=it.status});
-  if(c.sub)it.sub=c.sub;var u=normDate(x.until);if(u&&!isDone(it))it.until=u;if(x.sample===true||x.sample==='1')it.sample=true;if(x.slot)it.slot=/오후|pm/i.test(x.slot)?'오후':'오전';if(x.carried)it.carried=x.carried;if(x.legacyId)it.legacyId=x.legacyId;if(Array.isArray(x.legacyIds))it.legacyIds=x.legacyIds.slice();
+  if(c.sub)it.sub=c.sub;var u=normDate(x.until);if(u&&!isDone(it))it.until=u;if(x.sample===true||x.sample==='1')it.sample=true;if(x.slot)it.slot=/오후|pm/i.test(x.slot)?'오후':'오전';if(x.carried)it.carried=x.carried;if(x.legacyId)it.legacyId=x.legacyId;if(Array.isArray(x.legacyIds))it.legacyIds=x.legacyIds.slice();if(x.fix13&&typeof x.fix13==='object')it.fix13=JSON.parse(JSON.stringify(x.fix13));if(x.origTitle)it.origTitle=norm(x.origTitle);
   var pd=x.preDone||(x.before_done?{p:+String(x.before_done).split(':')[0]||0,s:String(x.before_done).split(':')[1]||''}:null);if(pd&&isDone(it))it.preDone={p:+pd.p||0,s:STATUSES.indexOf(pd.s)>=0?pd.s:(pd.p>0?'진행 중':'진행 전')};
   fixItem(it);return it;
 }
@@ -292,10 +358,10 @@ function importText(text){
     if(old){r.dup++;if(isDone(it)&&!isDone(old)){old.status=it.status;old.progress=it.progress;old.doneAt=it.doneAt;delete old.until;touch(old,dOf(it.doneAt));r.updated++}return}
     keys[k]=it;db.items.push(it);r.added++});
   Object.keys(notes).forEach(function(dd){if(!db.notes[dd]&&normDate(dd)){db.notes[dd]=notes[dd];r.notes++}});
-  save();return r;
+  save();r.fixed=autoFix();return r;
 }
 function clean(it){var o={id:it.id,title:it.title,cat:it.cat,status:it.status,done:isDone(it),progress:it.progress,start:it.start,due:it.due||'',doneAt:it.doneAt||'',memo:it.memo||'',hist:it.hist,createdAt:it.createdAt};
-  ['sub','until','slot','carried','legacyId','legacyIds','preDone'].forEach(function(k){if(it[k])o[k]=it[k]});if(it.sample)o.sample=true;return o}
+  ['sub','until','slot','carried','legacyId','legacyIds','preDone','fix13','origTitle'].forEach(function(k){if(it[k])o[k]=it[k]});if(it.sample)o.sample=true;return o}
 function legacyRow(it){var h=+String(it.start).slice(11,13);return {id:it.id,date:startD(it),text:it.title,cat:it.cat,sub:it.sub,status:it.status==='진행 전'?'미완료':it.status,done:isDone(it),
   progress:it.status==='진행 중'&&it.progress>0&&it.progress<100?it.progress:undefined,slot:it.slot||(h>=13?'오후':'오전'),createdAt:it.createdAt}}
 function exportJSON(){var l=db.items.slice().sort(sortFn);
@@ -361,5 +427,5 @@ g.Store={RATE_MODE:RATE_MODE,KEY:KEY,KEY1:KEY1,CATS:CATS,SHORT:SHORT,COLOR:COLOR
   load:load,save:save,migrate:migrate,data:function(){return db},items:items,get:get,active:active,at:at,touched:touched,startD:startD,endD:endD,spentH:spentH,stats:stats,touchDays:touchDays,
   add:add,update:update,bump:bump,toggle:toggle,resume:resume,remove:remove,note:note,
   rate:rate,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,removeSample:removeSample,clearAll:clearAll,
-  mapCat:mapCat,mapStatus:mapStatus,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
+  mapCat:mapCat,mapStatus:mapStatus,DEF_H:DEF_H,isLegacy:isLegacy,suspectInfo:suspectInfo,suspects:suspects,suspectIds:suspectIds,isJoined:isJoined,autoFix:autoFix,resolveSuspect:resolveSuspect,keepSuspect:keepSuspect,unresolve:unresolve,fixSummary:fixSummary,resolvedList:resolvedList,setAutoFix:setAutoFix,renameMany:renameMany,durH:durH,tkey:tkey,histDays:histDays,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
 })(window);
