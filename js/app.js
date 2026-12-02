@@ -21,7 +21,7 @@ function themePref(){try{var m=localStorage.getItem(TKEY);return m==='light'||m=
 function applyTheme(){var m=themePref(),l=m==='light'||(m==='auto'&&MQL&&MQL.matches);
   document.documentElement.setAttribute('data-theme',l?'light':'dark');usePal();
   var t=document.querySelector('meta[name=theme-color]');if(t)t.setAttribute('content',P.META);
-  [].forEach.call(document.querySelectorAll('[data-thm]'),function(b){b.textContent=l?'다크':'화이트'})}
+  [].forEach.call(document.querySelectorAll('[data-thm]'),function(b){b.textContent=l?'🌙':'☀️';b.title=l?'다크 모드로 전환':'화이트 모드로 전환';b.setAttribute('aria-label',b.title)})}
 function setTheme(m){try{localStorage.setItem(TKEY,m)}catch(e){}applyTheme();VIEWS.forEach(function(v){Anim.reset(v)});render()}
 function N(v,o){o=o||{};return '<span data-a="num" data-v="'+v+'"'+(o.dec?' data-dec="'+o.dec+'"':'')+(o.suf?' data-suf="'+o.suf+'"':'')+'>'+v+(o.suf||'')+'</span>'}
 function anim(id){Anim.run($(id),id)}
@@ -47,7 +47,7 @@ function stampFor(day){return day===S.today()?nowDT():day+'T'+S.nowHM()}
 /* ---------- 탭 (v13: 5개) ---------- */
 var VIEWS=['projects','weekly','monthly','avg','data'];
 function show(v){
-  if(VIEWS.indexOf(v)<0)v='projects';st.view=v;Anim.reset(v);
+  closeFontPop();if(VIEWS.indexOf(v)<0)v='projects';st.view=v;Anim.reset(v);
   VIEWS.forEach(function(k){$(k).classList.toggle('on',k===v)});
   [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
   window.scrollTo(0,0);render();
@@ -101,7 +101,7 @@ function drow(it){var op=!!st.open['d'+it.id],sus=st.sus&&st.sus[it.id];
     '<span class="dm">'+esc(mdt(it.doneAt))+' 완료 · '+(sus?'<em class="needfix">시간 보완 필요</em>':'소요 <b>'+fmtH(S.durH(it))+'</b>'+defTag(it))+'</span></button>'+
     (op?'<div class="pdet"><div class="meta"><span class="chip'+(S.isActiveCat(it.cat)?'':' gone')+'">'+esc(it.cat)+'</span>'+(it.sub?'<span>'+esc(it.sub)+'</span>':'')+'<span>시작 '+esc(mdt(it.start))+'</span></div>'+
       '<div class="pbtns"><button type="button" class="mini" data-act="reopen">다시 열기</button><button type="button" class="mini" data-act="ed">수정</button></div></div>':'')+'</div>'}
-function rProj(){st.sus=S.suspectIds();
+function rProj(){syncSampleBtn();st.sus=S.suspectIds();
   var all=openItems(),hold=all.filter(function(it){return it.status==='보류'}).sort(byStartDesc),act=all.filter(function(it){return it.status!=='보류'}).sort(byStartDesc);
   var done=S.liveItems().filter(function(it){return S.isDone(it)&&!S.isJoined(it)}).sort(byDoneDesc),td=S.today(),tdn=done.filter(function(it){return S.dOf(it.doneAt)===td}).length;
   var x=d(td);$('pSub').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+') · 진행 중 '+(act.length+S.suspects().length)+'건 · 오늘 완료 '+tdn+'건';
@@ -247,10 +247,11 @@ function rMonth(){
   var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),R=S.stats(a,b),rd=S.touchDays(a,b),rec={};rd.forEach(function(x){rec[x]=1});
   $('mTitle').textContent=(y!==new Date().getFullYear()?y+'년 ':'')+m+'월';
   $('mSub').textContent=rd.length?y+'.'+S.pad(m)+'.'+rd[0].slice(8)+' ~ '+S.pad(m)+'.'+rd[rd.length-1].slice(8)+' · 근무 '+rd.length+'일':y+'.'+S.pad(m)+' · 기록 없음';
-  var h=WD.slice(1).concat(['일']).map(function(w){return '<span>'+w+'</span>'}).join(''),start=1;
-  while(start<=last&&S.isWeekend(ym+'-'+S.pad(start))&&!rec[ym+'-'+S.pad(start)])start++;
-  var off=(d(ym+'-'+S.pad(start)).getDay()+6)%7;for(var k0=0;k0<off;k0++)h+='<s></s>';
-  for(var i=start;i<=last;i++){var s0=ym+'-'+S.pad(i);
+  // v16: 달력은 평일(월~금) 5열만. 주말 기록은 달력에서만 빠지고 목록·비중·추이·Word에는 그대로 포함
+  var h=WD.slice(1,6).map(function(w){return '<span>'+w+'</span>'}).join(''),start=1;
+  while(start<=last&&S.isWeekend(ym+'-'+S.pad(start)))start++;
+  var off=d(ym+'-'+S.pad(start)).getDay()-1;for(var k0=0;k0<off;k0++)h+='<s class="pad"></s>';
+  for(var i=start;i<=last;i++){var s0=ym+'-'+S.pad(i);if(S.isWeekend(s0))continue;
     if(rec[s0]){var p0=dayRate(s0),lv=heat(p0),tx=P.HTX[lv];h+='<s data-a="heat" data-k="c'+i+'" data-from="'+HEAT[0]+'" data-to="'+HEAT[lv]+'" data-d="'+(i*14)+'" data-tx="'+tx+'" data-txf="'+P.HTXF+'" style="background:'+HEAT[lv]+';color:'+tx+'" title="'+p0+'%">'+i+'</s>'}
     else h+='<s style="color:'+P.EMPTY+'">'+i+'</s>'}
   $('mCal').innerHTML=h;
@@ -391,18 +392,47 @@ function rFix(){var F=S.fixSummary(),G=S.suspects(),lim=st.fN;
 var FKEY='workreporter.font';
 function fontPref(){var k=document.documentElement.getAttribute('data-font')||'system';return (window.WRFONTS||[]).some(function(x){return x.k===k})?k:'system'}
 var FFAM={system:'var(--font-sys)',pretendard:'"Pretendard Variable",Pretendard,var(--font-sys)',dodum:'"Gowun Dodum",var(--font-sys)',serif:'"Gowun Batang","Noto Serif KR","AppleMyungjo","Batang",serif',mono:'"Nanum Gothic Coding","D2Coding",ui-monospace,Menlo,Consolas,monospace'};
-function rFonts(){var cur=fontPref(),L=window.WRFONTS||[];L.forEach(function(f){if(window.wrLoadFont)wrLoadFont(f.k)}); // 미리보기용으로 글꼴 목록을 그릴 때만 내려받음
+function setAppFont(k){var L=window.WRFONTS||[],f=L.find(function(x){return x.k===k})||L[0];if(!f)return;
+  try{localStorage.setItem(FKEY,f.k)}catch(e){}
+  document.documentElement.setAttribute('data-font',f.k);if(window.wrLoadFont)wrLoadFont(f.k);
+  if(foldOpen('font',false))rFonts();toast('앱 폰트: '+f.n)}
+function rFonts(){var cur=fontPref(),L=window.WRFONTS||[];L.forEach(function(f){if(window.wrLoadFont)wrLoadFont(f.k)});
   $('fontList').innerHTML=L.map(function(f){return '<button type="button" class="fopt'+(f.k===cur?' on':'')+'" data-font="'+f.k+'" style="font-family:'+FFAM[f.k].replace(/"/g,'&quot;')+'" aria-pressed="'+(f.k===cur)+'"><b>'+esc(f.n)+'<small>'+esc(f.d)+'</small></b><span>오늘 업무 75% 완료 · 2시간 15분 경과</span></button>'}).join('');
-  [].forEach.call($('fontList').querySelectorAll('.fopt'),function(b){b.onclick=function(){var k=b.dataset.font;try{localStorage.setItem(FKEY,k)}catch(e){}
-    document.documentElement.setAttribute('data-font',k);if(window.wrLoadFont)wrLoadFont(k);rFonts();toast('앱 폰트: '+b.querySelector('b').firstChild.textContent)}})}
+  [].forEach.call($('fontList').querySelectorAll('.fopt'),function(b){b.onclick=function(){setAppFont(b.dataset.font)}})}
+var _fontBtn=null;
+function closeFontPop(){var p=$('fontPop');if(!p)return;p.hidden=true;
+  if(_fontBtn){_fontBtn.classList.remove('on');_fontBtn.setAttribute('aria-expanded','false');_fontBtn=null}}
+function openFontPop(btn){var p=$('fontPop');if(!p)return;
+  if(!p.hidden&&_fontBtn===btn){closeFontPop();return}
+  closeFontPop();_fontBtn=btn;btn.classList.add('on');btn.setAttribute('aria-expanded','true');
+  var cur=fontPref(),L=window.WRFONTS||[];L.forEach(function(f){if(window.wrLoadFont)wrLoadFont(f.k)});
+  p.innerHTML='<div class="fpop-h">앱 폰트 선택</div>'+L.map(function(f){var on=f.k===cur;
+    return '<button type="button" class="fpop-it'+(on?' on':'')+'" role="menuitemradio" aria-checked="'+on+'" data-font="'+f.k+'" style="font-family:'+FFAM[f.k].replace(/"/g,'&quot;')+'"><span><b>'+esc(f.n)+'</b><small>'+esc(f.d)+'</small></span><span class="chk">'+(on?'✓':'')+'</span></button>'}).join('');
+  [].forEach.call(p.querySelectorAll('.fpop-it'),function(it){it.onclick=function(){setAppFont(it.dataset.font);closeFontPop()}});
+  var r=btn.getBoundingClientRect();
+  p.style.top=Math.round(r.bottom+8)+'px';
+  p.style.right=Math.max(12,Math.round(window.innerWidth-r.right))+'px';
+  p.hidden=false}
+function foldKey(k){return k==='cat'?'workreporter.catMgrOpen':'workreporter.fold.'+k}
+function foldOpen(k,def){return flag(foldKey(k),def)}
+function syncFolds(){[].forEach.call(document.querySelectorAll('#data [data-fold]'),function(c){
+  var k=c.dataset.fold,def=c.dataset.def==='1',open=foldOpen(k,def),b=c.querySelector('.fbody'),t=c.querySelector('[data-ftog]');
+  if(b)b.hidden=!open;c.classList.toggle('fold',!open);
+  if(t){t.textContent=open?'숨기기 ▴':'펼치기 ▾';t.setAttribute('aria-expanded',String(open))}})}
+function syncSampleBtn(){var has=S.data().items.some(function(e){return e.sample});
+  [].forEach.call(document.querySelectorAll('[data-font-btn]'),function(b){b.onclick=function(e){e.stopPropagation();openFontPop(b)}});
+  on(document,'click',function(e){var p=$('fontPop');if(p&&!p.hidden&&!p.contains(e.target)&&!e.target.closest('[data-font-btn]'))closeFontPop()});
+  on(document,'keydown',function(e){if(e.key==='Escape')closeFontPop()});
+  [].forEach.call(document.querySelectorAll('[data-sample-tog]'),function(b){
+    b.classList.toggle('on',has);b.title=has?'예시 데이터 지우기':'예시 데이터 넣기';b.setAttribute('aria-label',b.title)})}
 /* ---------- 데이터 ---------- */
 function rData(){
   var db=S.data(),n=db.items.length,smp=db.items.filter(function(e){return e.sample}).length,days=S.touchDays('0000-01-01','9999-12-31').length;
   kpis($('xKpis'),[[n,'저장된 업무','건'],[days,'기록일','일'],[smp,'예시','건']]);
   var tm=themePref();seg($('thSeg'),['다크','화이트','자동'],{dark:'다크',light:'화이트',auto:'자동'}[tm],function(v){setTheme({'다크':'dark','화이트':'light','자동':'auto'}[v])});
-  $('thNote').textContent=tm==='auto'?'자동: 기기 설정(밝게/어둡게)을 따라가요. 지금은 '+(P===PAL.light?'화이트':'다크')+'.':'헤더의 「'+(P===PAL.light?'다크':'화이트')+'」 버튼으로도 바로 바꿀 수 있어요.';
+  $('thNote').textContent=tm==='auto'?'자동: 기기 설정(밝게/어둡게)을 따라가요. 지금은 '+(P===PAL.light?'화이트':'다크')+'.':'헤더의 '+(P===PAL.light?'🌙':'☀️')+' 버튼으로도 바로 바꿀 수 있어요.';
   $('xMig').textContent=db.migratedCount?'예전 오전·오후 기록 '+(db.migratedRows||db.migratedCount)+'줄을 업무 '+db.migratedCount+'건으로 옮겼어요. 같은 업무가 끝나기 전에 여러 날 이어진 줄은 한 건으로 합쳤어요('+S.MERGE_GAP+'일 안). 원래 기록(workreporter.v1)은 손대지 않고 그대로 두었어요.':'예전 형식 기록이 없어서 옮길 것이 없었어요.';
-  rFix();rCats();rFonts();var co=flag('workreporter.catMgrOpen',true);$('catBody').hidden=!co;$('catCard').classList.toggle('fold',!co);$('catMgrTog').textContent=co?'숨기기 ▴':'펼치기 ▾';$('catMgrTog').setAttribute('aria-expanded',String(co));
+  rFix();rCats();syncFolds();if(foldOpen('font',false))rFonts();syncSampleBtn();
   profileLoad();anim('data');
   $('xRate').textContent='달성률 = (완료 + 위임) ÷ 전체. 전체는 그 기간에 열려 있던(진행된) 업무 수, 완료는 그 기간 안에 완료·위임 처리된 업무 수예요. 일간 달성률은 보류를 빼고 계산해요(주간·월간은 보류 포함).';
 }
@@ -431,7 +461,16 @@ function bind(){
   $('aNone').onclick=function(){st.asel={};rAvg()};
   $('aUnify').onclick=unifyDialog;
   $('pDoneTog').onclick=function(){setFlag('workreporter.doneOpen',!flag('workreporter.doneOpen',true));rProj()};
-  $('catMgrTog').onclick=function(){setFlag('workreporter.catMgrOpen',!flag('workreporter.catMgrOpen',true));rData()};
+  [].forEach.call(document.querySelectorAll('#data [data-fold] [data-ftog]'),function(b){b.onclick=function(){
+    var c=b.closest('[data-fold]'),k=c.dataset.fold,def=c.dataset.def==='1',next=!foldOpen(k,def);
+    setFlag(foldKey(k),next);syncFolds();if(k==='font'&&next)rFonts()}});
+  [].forEach.call(document.querySelectorAll('[data-font-btn]'),function(b){b.onclick=function(e){e.stopPropagation();openFontPop(b)}});
+  on(document,'click',function(e){var p=$('fontPop');if(p&&!p.hidden&&!p.contains(e.target)&&!e.target.closest('[data-font-btn]'))closeFontPop()});
+  on(document,'keydown',function(e){if(e.key==='Escape')closeFontPop()});
+  [].forEach.call(document.querySelectorAll('[data-sample-tog]'),function(b){b.onclick=function(){
+    var has=S.data().items.some(function(e){return e.sample});
+    if(has){if(!confirm('예시 데이터만 지울까요?'))return;toast('예시 '+S.removeSample()+'건 삭제');render()}
+    else{var n=S.addSample();toast('예시 업무 '+n+'건 추가');render()}}});
   $('fixDoneTog').onclick=function(){st.fixDone=!st.fixDone;rFix()};
   $('fixAuto').onclick=function(){var off=S.fixSummary().off;
     if(!off&&!confirm('자동으로 「그날 완료 · 2시간」 처리한 예전 기록을 원래대로 되돌릴까요? 직접 보완한 기록은 그대로예요.'))return;
