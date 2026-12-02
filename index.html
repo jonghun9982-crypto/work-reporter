@@ -26,9 +26,9 @@ window.wrLoadFont=function(k){var f=null;WRFONTS.forEach(function(x){if(x.k===k)
   var l=document.createElement('link');l.rel='stylesheet';l.href=f.url;l.id='wf-'+k;l.crossOrigin='anonymous';document.head.appendChild(l)};
 var k='system';try{k=localStorage.getItem('workreporter.font')||'system'}catch(e){}
 if(!WRFONTS.some(function(x){return x.k===k}))k='system';document.documentElement.setAttribute('data-font',k);wrLoadFont(k)})();</script>
-<link rel="manifest" href="manifest.json?v=16">
-<link rel="apple-touch-icon" href="icon-180.png?v=16">
-<link rel="stylesheet" href="css/style.css?v=16">
+<link rel="manifest" href="manifest.json?v=17">
+<link rel="apple-touch-icon" href="icon-180.png?v=17">
+<link rel="stylesheet" href="css/style.css?v=17">
 </head>
 <body>
 <div class="app">
@@ -165,10 +165,10 @@ if(!WRFONTS.some(function(x){return x.k===k}))k='system';document.documentElemen
 </div>
 <div class="fpop" id="fontPop" role="menu" aria-label="앱 폰트 선택" hidden></div>
 <div class="toast" id="toast" hidden></div>
-<script src="js/store.js?v=16"></script>
-<script src="js/anim.js?v=16"></script>
-<script src="js/docx.js?v=16"></script>
-<script src="js/report.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/store.js?v=17"></script>
+<script src="js/anim.js?v=17"></script>
+<script src="js/docx.js?v=17"></script>
+<script src="js/report.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
 </body>
 </html>

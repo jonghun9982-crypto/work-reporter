@@ -247,11 +247,10 @@ function rMonth(){
   var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),R=S.stats(a,b),rd=S.touchDays(a,b),rec={};rd.forEach(function(x){rec[x]=1});
   $('mTitle').textContent=(y!==new Date().getFullYear()?y+'년 ':'')+m+'월';
   $('mSub').textContent=rd.length?y+'.'+S.pad(m)+'.'+rd[0].slice(8)+' ~ '+S.pad(m)+'.'+rd[rd.length-1].slice(8)+' · 근무 '+rd.length+'일':y+'.'+S.pad(m)+' · 기록 없음';
-  // v16: 달력은 평일(월~금) 5열만. 주말 기록은 달력에서만 빠지고 목록·비중·추이·Word에는 그대로 포함
-  var h=WD.slice(1,6).map(function(w){return '<span>'+w+'</span>'}).join(''),start=1;
-  while(start<=last&&S.isWeekend(ym+'-'+S.pad(start)))start++;
-  var off=d(ym+'-'+S.pad(start)).getDay()-1;for(var k0=0;k0<off;k0++)h+='<s class="pad"></s>';
-  for(var i=start;i<=last;i++){var s0=ym+'-'+S.pad(i);if(S.isWeekend(s0))continue;
+  var h=WD.slice(1).concat(['일']).map(function(w){return '<span>'+w+'</span>'}).join(''),start=1;
+  while(start<=last&&S.isWeekend(ym+'-'+S.pad(start))&&!rec[ym+'-'+S.pad(start)])start++;
+  var off=(d(ym+'-'+S.pad(start)).getDay()+6)%7;for(var k0=0;k0<off;k0++)h+='<s></s>';
+  for(var i=start;i<=last;i++){var s0=ym+'-'+S.pad(i);
     if(rec[s0]){var p0=dayRate(s0),lv=heat(p0),tx=P.HTX[lv];h+='<s data-a="heat" data-k="c'+i+'" data-from="'+HEAT[0]+'" data-to="'+HEAT[lv]+'" data-d="'+(i*14)+'" data-tx="'+tx+'" data-txf="'+P.HTXF+'" style="background:'+HEAT[lv]+';color:'+tx+'" title="'+p0+'%">'+i+'</s>'}
     else h+='<s style="color:'+P.EMPTY+'">'+i+'</s>'}
   $('mCal').innerHTML=h;
