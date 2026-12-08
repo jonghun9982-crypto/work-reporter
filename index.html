@@ -131,6 +131,9 @@ if(!WRFONTS.some(function(x){return x.k===k}))k='system';document.documentElemen
   <div class="card" id="acctCard" data-fold="acct" data-def="0"><div class="ct"><span class="ctt">계정 · 설정 관리 <span class="soon">준비 중</span></span><button type="button" class="ftog" data-ftog aria-expanded="false">펼치기 ▾</button></div>
     <div class="fbody" hidden><div class="small">지금은 로그인 없이 <b>이 기기 브라우저에만</b> 저장돼요. 다른 기기로 옮길 때는 위의 JSON 내보내기·가져오기를 써 주세요. 계정 연결·기기 간 동기화는 나중에 여기에 생겨요.</div>
     <button type="button" class="dbtn" disabled>계정 연결 (준비 중)</button></div></div>
+  <div class="card" data-fold="ga" data-def="0"><div class="ct"><span class="ctt">사용 통계 <small>화면·버튼 횟수만</small></span><button type="button" class="ftog" data-ftog aria-expanded="false">펼치기 ▾</button></div>
+    <div class="fbody" hidden><label class="gaopt" for="gaOpt"><span><b>내 기기 분석 제외</b><span class="small">켜 두면 이 기기의 사용 기록은 통계에서 빠져요</span></span><input type="checkbox" id="gaOpt" role="switch"></label>
+    <div class="small" style="margin-top:8px">앱 개선을 위해 Google Analytics로 화면 방문과 버튼 사용 횟수만 세요. 이때 쿠키를 써요. 업무 기록은 보내지 않고, 광고에도 쓰지 않아요. 업무 기록은 지금처럼 이 기기에만 저장돼요.</div></div></div>
   <div class="card" data-fold="mig" data-def="0"><div class="ct"><span class="ctt">예전 기록 옮기기 <small>v11</small></span><button type="button" class="ftog" data-ftog aria-expanded="false">펼치기 ▾</button></div><div class="fbody" hidden><div class="small" id="xMig"></div></div></div>
   <div class="card" data-fold="rate" data-def="0"><div class="ct"><span class="ctt">달성률 계산</span><button type="button" class="ftog" data-ftog aria-expanded="false">펼치기 ▾</button></div><div class="fbody" hidden><div class="small" id="xRate"></div></div></div>
 </section>
@@ -165,6 +168,7 @@ if(!WRFONTS.some(function(x){return x.k===k}))k='system';document.documentElemen
 </div>
 <div class="fpop" id="fontPop" role="menu" aria-label="앱 폰트 선택" hidden></div>
 <div class="toast" id="toast" hidden></div>
+<script src="js/ga.js?v=17"></script>
 <script src="js/store.js?v=17"></script>
 <script src="js/anim.js?v=17"></script>
 <script src="js/docx.js?v=17"></script>
