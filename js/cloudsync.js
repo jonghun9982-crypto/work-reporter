@@ -221,7 +221,7 @@ function render(){if(!O)return;css();startRender();var e=panel();if(!e)return;va
    +'<div class="cs-kv"><div><small>마지막 동기화</small><b>'+esc(st==='busy'&&!last?'맞추는 중…':when(last))+'</b></div><div><small>백업된 항목</small><b>'+n+'개</b></div></div>'
    +(O.extra?O.extra(u):'')
    +'<div class="cs-row"><button type="button" class="cs-btn pri" data-cs="now"'+(st==='busy'||st==='off'?' disabled':'')+'>'+(st==='err'?'다시 시도':'지금 동기화')+'</button><button type="button" class="cs-btn" data-cs="out">로그아웃</button></div>'
-   +'<p>'+esc(O.note||'')+' 로그아웃해도 이 기기의 기록은 지워지지 않아요.</p>';}
+   +'<p>'+esc(O.note||'')+' 로그아웃은 왼쪽 위 ☰ 메뉴에서 해요.</p>';}
  h+='</div>';
  var wasOpen=e.open;e.innerHTML=h;e.open=wasOpen;
  e.querySelectorAll('[data-cs]').forEach(function(b){var a=b.getAttribute('data-cs');b.onclick=a==='in'?login:a==='out'?logout:function(){err='';if(mock)return;if(!cloud&&user)listen();else sync()}});
