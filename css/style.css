@@ -360,3 +360,8 @@ html[data-theme=light] .wr-sbar{background:rgba(115,159,0,.08);border-color:rgba
 .wr-dlg .wr-g{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
 .wr-dlg .wr-pri{background:var(--acBar);color:var(--onLime)}
 .wr-dlg .wr-later{min-height:44px;border-radius:12px;color:var(--sub);font-size:14px;font-weight:600}
+
+/* v24 시안: 계정 메뉴 서랍 — 설정의 클라우드 백업 칸은 서랍에서 열 때만 보여요 */
+#cloudMount #cloudSync{display:none}
+body.ad-panel-pop #cloudMount #cloudSync{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12501;width:calc(100% - 32px);max-width:400px;margin:0;max-height:80vh;overflow:auto}
+body.ad-panel-pop #cloudMount #cloudSync>summary{pointer-events:none}

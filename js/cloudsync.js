@@ -58,8 +58,9 @@ function login(){err='';if(!F){if(!online){err='auth/network-request-failed';ren
  pr.then(function(){signing=false;render()}).catch(function(e){var c=e.code||String(e);
   if(c==='auth/operation-not-supported-in-environment'||c==='auth/popup-blocked'){F.au.signInWithRedirect(auth,p).catch(function(e2){signing=false;err=e2.code||String(e2);render()});return}
   signing=false;if(!/popup-closed|cancelled-popup/.test(c))err=c;render()})}
-function logout(){if(O.loginToRecord){if(!confirm('로그아웃할까요?\n기록은 계정에 안전하게 보관되고, 로그아웃하면 샘플 데이터로 둘러보기만 할 수 있어요.'))return}else if(!confirm('로그아웃할까요?\n로그아웃해도 이 기기의 기록은 지워지지 않아요.'))return;
- if(mock){mock=false;render();return}
+function logout(opt){var ask=!(opt&&opt.confirm===false);   // v24: 메뉴 서랍에서 이미 확인했으면 다시 묻지 않음
+ if(!ask){}else if(O.loginToRecord){if(!confirm('로그아웃할까요?\n기록은 계정에 안전하게 보관되고, 로그아웃하면 로그인 화면부터 다시 시작해요.'))return}else if(!confirm('로그아웃할까요?\n로그아웃해도 이 기기의 기록은 지워지지 않아요.'))return;
+ if(mock){mock=false;if(O.loginToRecord)ls.del(K('skip'));render();return}
  stop();ls.del(K('base'));ls.del(K('on'));ls.del(K('last'));ls.set(K('skip'),'1');syncedOnce=false;if(O.loginToRecord)ls.del(K('skip'));
  F.au.signOut(auth).catch(function(e){err=e.code||String(e)}).then(render)}
 
@@ -236,6 +237,8 @@ window.CloudSync={
  changed:changed,sync:function(o){return sync(o)},
  /* v23: 로그인해야 기록 (loginToRecord 앱용) */
  authState:function(){var u=mock&&mock.user||user;return {known:ready||!!mock,user:!!u,uid:u?(u.uid||'mock'):'',signing:signing}},
+ profile:function(){var u=mock&&mock.user||user;return u?{name:u.displayName||'',email:u.email||'',photo:u.photoURL||''}:null},
+ logout:function(opt){logout(opt||{})},
  login:function(){if(mock)return;if(!F){if(!online){err='auth/network-request-failed';render();return}load().then(function(){if(F)login();else render()});return}login()},
  hold:function(v){held=!!v;if(!held&&user&&cloud)schedule(100)},
  held:function(){return held},

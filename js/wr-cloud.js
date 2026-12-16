@@ -46,3 +46,6 @@ CloudSync.init({loginToRecord:true,app:'work-reporter',title:'Work Reporter',
  read:read,write:write,
  resolve:function(k,l,c,first){return (k==='legacySeen'||k==='notesSeen')?union(l,c):(first&&(k==='cats'||k==='profile'))?c:l}});
 })();
+/* v24: 왼쪽 위 ☰ 계정 메뉴 */
+if(window.AccountDrawer)AccountDrawer.init({appName:'Work Reporter',icon:'icon-180.png?v=17',headers:'.view > header',sync:window.CloudSync,panel:'#cloudSync',loginToRecord:true,
+ settings:function(){if(window.WR)WR.show('data')}});
