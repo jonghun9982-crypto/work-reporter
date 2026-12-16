@@ -4,14 +4,14 @@ var S=window.Store,$=function(id){return document.getElementById(id)};
 var WD=['일','월','화','수','목','금','토'];
 // 화면 색 (다크 = v9, 화이트 = v10). 저장 데이터와 무관
 var PAL={
- dark:{AC:'#C6F432',TRACK:'#232B3B',RTX:'#ffffff',TEAL:'#5AD1C8',SUB:'#8B95A8',EMPTY:'#4A5366',AMB:'#F2B53A',
-  STC:{'완료':'#C6F432','위임':'#8DB52A','진행 중':'#5AD1C8','보류':'#F2B53A','진행 전':'#47506A'},
-  CC:{'경영업무 지원':'#C6F432','중기부과제':'#5AD1C8','산자부과제':'#7A8CFF','공통':'#FF8FB1','사무업무 지원':'#B9C2D3','학습·회의·기타':'#5B6478'},
-  HEAT:['#232B3B','#4A5A2A','#8DB52A','#C6F432'],HTX:['#E8ECF4','#E8ECF4','#E8ECF4','#0E121B'],HTXF:'#E8ECF4',META:'#0E121B'},
- light:{AC:'#739F00',TRACK:'#E3E7EE',RTX:'#141A24',TEAL:'#0B7A70',SUB:'#5B6578',EMPTY:'#A9B0BC',AMB:'#9A5B00',
-  STC:{'완료':'#739F00','위임':'#B5E03A','진행 중':'#22B3A5','보류':'#F0A92A','진행 전':'#9AA3B2'},
-  CC:{'경영업무 지원':'#739F00','중기부과제':'#1FA595','산자부과제':'#5B6CF0','공통':'#EE6A96','사무업무 지원':'#9AA3B2','학습·회의·기타':'#4A5468'},
-  HEAT:['#E6EAF0','#E3F2B5','#C2E55A','#8FBE0A'],HTX:['#5B6578','#141A24','#141A24','#141A24'],HTXF:'#5B6578',META:'#F3F5F8'}};
+ dark:{AC:'#3FC8C4',TRACK:'#232B3B',RTX:'#ffffff',TEAL:'#5AD1C8',SUB:'#8B95A8',EMPTY:'#4A5366',AMB:'#F2B53A',
+  STC:{'완료':'#3FC8C4','위임':'#2E8F9A','진행 중':'#5AD1C8','보류':'#F2B53A','진행 전':'#47506A'},
+  CC:{'경영업무 지원':'#4C7BE0','중기부과제':'#5AD1C8','산자부과제':'#7A8CFF','공통':'#FF8FB1','사무업무 지원':'#B9C2D3','학습·회의·기타':'#5B6478'},
+  HEAT:['#1A2540','#23406E','#2A6A93','#3FC8C4'],HTX:['#E8ECF4','#E8ECF4','#E8ECF4','#0E121B'],HTXF:'#E8ECF4',META:'#0D1428'},
+ light:{AC:'#207E8C',TRACK:'#E3E7EE',RTX:'#141A24',TEAL:'#0B7A70',SUB:'#5B6578',EMPTY:'#A9B0BC',AMB:'#9A5B00',
+  STC:{'완료':'#207E8C','위임':'#6BB6BC','진행 중':'#22B3A5','보류':'#F0A92A','진행 전':'#9AA3B2'},
+  CC:{'경영업무 지원':'#3D5BB5','중기부과제':'#1FA595','산자부과제':'#5B6CF0','공통':'#EE6A96','사무업무 지원':'#9AA3B2','학습·회의·기타':'#4A5468'},
+  HEAT:['#E6EAF0','#C9D8F0','#8FB4D8','#3E9AA6'],HTX:['#5B6578','#141A24','#141A24','#FFFFFF'],HTXF:'#5B6578',META:'#EEF3FA'}};
 var P=PAL.dark,AC,TRACK,STC,CC,HEAT;
 function usePal(){P=PAL[document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'];AC=P.AC;TRACK=P.TRACK;STC=P.STC;CC=P.CC;HEAT=P.HEAT}
 usePal();

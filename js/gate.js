@@ -64,7 +64,7 @@ function banner(){var b=$('wrSampleBar');
  document.body.classList.add('wr-guest');
  if(!b){b=document.createElement('div');b.id='wrSampleBar';b.className='wr-sbar';b.setAttribute('role','status');
   b.innerHTML='<span class="wr-sb-t"><b>샘플 데이터로 둘러보는 중</b><small>기록은 저장되지 않아요</small></span><button type="button" class="wr-sb-b">로그인</button>';
-  var app=document.querySelector('.app');app.insertBefore(b,app.firstChild);
+  var app=document.querySelector('.app'),top0=app.querySelector(':scope > .ad-top');if(top0)app.insertBefore(b,top0.nextSibling);else app.insertBefore(b,app.firstChild);
   b.querySelector('button').onclick=function(){if(window.AccountDrawer)AccountDrawer.open();else openStart()}}
 }
 function openStart(){d(P+'skip');if(CS)CS.render()}
@@ -92,7 +92,7 @@ function finishMigrate(uid,ok){pending=null;
  else{s('workreporter.migrate.'+uid,'later');if(CS)CS.hold(true);laterBar(uid)}
  mode='user';rerender()}
 function laterBar(uid){var b=$('wrLaterBar');if(!b){b=document.createElement('div');b.id='wrLaterBar';b.className='wr-sbar wr-laterbar';
-  var app=document.querySelector('.app');app.insertBefore(b,app.firstChild)}
+  var app=document.querySelector('.app'),top0=app.querySelector(':scope > .ad-top');if(top0)app.insertBefore(b,top0.nextSibling);else app.insertBefore(b,app.firstChild)}
  b.innerHTML='<span class="wr-sb-t"><b>이 기기 기록을 아직 계정으로 옮기지 않았어요</b><small>기록은 이 기기에 그대로 있어요</small></span><button type="button" class="wr-sb-b">옮기기</button>';
  b.querySelector('button').onclick=function(){b.remove();var n=realInfo().total;backupReal(uid);askMigrate(uid,n||0)}}
 function clearLaterBar(){var b=$('wrLaterBar');if(b)b.remove()}

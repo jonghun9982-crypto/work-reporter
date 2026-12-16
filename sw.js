@@ -1,5 +1,5 @@
-var V='work-reporter-v24';
-var FILES=['./','index.html','css/style.css?v=24','js/ga.js?v=17','js/store.js?v=17','js/anim.js?v=17','js/docx.js?v=17','js/report.js?v=17','js/app.js?v=17','manifest.json?v=17','icon-180.png?v=17','js/cloudsync.js?v=24','js/wr-cloud.js?v=24','js/drawer.js?v=24','js/gate.js?v=24'];
+var V='work-reporter-v25';
+var FILES=['./','index.html','css/style.css?v=25','js/ga.js?v=17','js/store.js?v=17','js/anim.js?v=17','js/docx.js?v=17','js/report.js?v=17','js/app.js?v=25','manifest.json?v=17','icon-180.png?v=17','js/cloudsync.js?v=25','js/wr-cloud.js?v=25','js/drawer.js?v=25','js/gate.js?v=25','js/settings.js?v=25'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){if(e.request.method!=='GET')return;

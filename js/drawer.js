@@ -53,7 +53,17 @@ function css(){if(document.getElementById('adStyle'))return;var s=document.creat
  +'.ad-cfb .ad-row .pri{background:var(--acBar,#C6F432);border-color:transparent;color:var(--onLime,#0E121B)}'
  /* 계정 칸을 서랍에서 열 때: 설정 화면 위에 창처럼 */
  +'body.ad-panel #cloudSync,body.ad-panel .cs{display:block!important}'
- +'body.ad-panel-pop .cs-pop-bg{position:fixed;inset:0;z-index:12500;background:rgba(4,6,12,.62)}';
+ +'body.ad-panel-pop .cs-pop-bg{position:fixed;inset:0;z-index:12500;background:rgba(4,6,12,.62)}'
+ +'.ad-menu{left:0;right:0;min-width:0;padding:8px;border-radius:20px;background:rgba(22,30,50,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}'
+ +'html[data-theme=light] .ad-menu{background:rgba(255,255,255,.97)}'
+ +'.ad-menu button{display:flex;align-items:center;gap:12px;min-height:48px;border-radius:12px;font-size:15px}'
+ +'.ad-menu button i{font-style:normal;width:22px;text-align:center}'
+ +'.ad-menu button.danger{color:#FF6B6B}'
+ +'.ad-menu-prof{display:flex;align-items:center;gap:10px;padding:8px 10px 12px;margin-bottom:6px;border-bottom:1px solid var(--line,#222A38)}'
+ +'.ad-menu-chk{color:var(--txt,#E8ECF4);font-weight:800;width:16px}'
+ +'.ad-av.sm{width:34px;height:34px;font-size:14px}'
+ +'.ad-top .ad-ham{margin-left:-6px}'
+ ;
  document.head.appendChild(s)}
 
 function sync(){return O.sync||g.CloudSync}
@@ -62,11 +72,11 @@ function lineInfo(){var ln=document.getElementById('csLine');if(!ln||ln.hidden)r
  var c=ln.classList.contains('warn')?'warn':ln.classList.contains('wait')?'wait':'';return {t:ln.textContent,c:c}}
 
 /* ---------- ☰ 버튼: 각 화면 머리 위 왼쪽 ---------- */
-function placeButtons(){var hs=document.querySelectorAll(O.headers||'header');
- [].forEach.call(hs,function(h){if(h.previousElementSibling&&h.previousElementSibling.classList.contains('ad-top'))return;
-  var t=document.createElement('div');t.className='ad-top';
-  t.innerHTML='<button type="button" class="ad-ham" aria-label="메뉴 열기" aria-haspopup="dialog">'+HAM+'</button>';
-  h.parentNode.insertBefore(t,h);t.firstChild.onclick=open})}
+function placeButtons(){var app=document.querySelector(O.app||'.app');if(!app)return;
+ if(app.querySelector(':scope > .ad-top'))return;
+ var t=document.createElement('div');t.className='ad-top';
+ t.innerHTML='<button type="button" class="ad-ham" aria-label="메뉴 열기" aria-haspopup="dialog">'+HAM+'</button>';
+ app.insertBefore(t,app.firstChild);t.firstChild.onclick=open}
 
 function build(){if(dr)return;
  bg=document.createElement('div');bg.className='ad-bg';bg.hidden=true;bg.onclick=close;
@@ -88,7 +98,10 @@ function render(){if(!dr)return;var a=auth(),li=lineInfo();
   h+='<div class="ad-prof"><span class="ad-av">'+(a.p.photo?'<img src="'+esc(a.p.photo)+'" alt="" referrerpolicy="no-referrer">':esc([...nm][0].toUpperCase()))+'</span>'
    +'<span class="ad-pn"><b>'+esc(nm)+'</b><small>'+esc(a.p.email||'')+'</small></span>'
    +'<button type="button" class="ad-more" data-ad="more" aria-label="계정 메뉴" aria-expanded="'+menuOpen+'">⋮</button>'
-   +(menuOpen?'<div class="ad-menu" role="menu"><button type="button" role="menuitem" data-ad="panel">프로필 보기</button><button type="button" role="menuitem" data-ad="out">로그아웃</button></div>':'')
+   +(menuOpen?'<div class="ad-menu" role="menu"><div class="ad-menu-prof"><span class="ad-menu-chk">✓</span><span class="ad-av sm">'+(a.p.photo?'<img src="'+esc(a.p.photo)+'" alt="" referrerpolicy="no-referrer">':esc([...nm][0].toUpperCase()))+'</span><span class="ad-pn"><b>'+esc(nm)+'</b><small>'+esc(a.p.email||'')+'</small></span></div>'
+   +'<button type="button" role="menuitem" data-ad="panel"><i>👤</i>프로필 보기</button>'
+   +(O.settings?'<button type="button" role="menuitem" data-ad="settings"><i>⚙️</i>설정</button>':'')
+   +'<button type="button" role="menuitem" class="danger" data-ad="out"><i>↪</i>로그아웃</button></div>':'')
    +'</div>'}
  h+='</div>';
  dr.innerHTML=h;
@@ -110,13 +123,20 @@ function close(){if(!dr||!opened)return;opened=false;menuOpen=false;bg.classList
 
 /* ---------- 계정(백업) 칸 열기 ---------- */
 var popBg=null;
+var popX=null,popHome=null;
 function openPanel(){var p=document.querySelector(O.panel||'#cloudSync');if(!p){if(O.settings)O.settings();return}
- if(O.settings)O.settings();
- p.open=true;
  if(!popBg){popBg=document.createElement('div');popBg.className='cs-pop-bg';popBg.onclick=closePanel;document.body.appendChild(popBg)}
+ if(p.parentNode!==document.body){popHome={parent:p.parentNode,next:p.nextSibling};document.body.appendChild(p)}
+ p.open=true;
+ if(!popX){popX=document.createElement('button');popX.type='button';popX.className='ad-pop-x';popX.setAttribute('aria-label','닫기');popX.innerHTML='&times;';popX.onclick=closePanel;document.body.appendChild(popX)}
  document.body.classList.add('ad-panel','ad-panel-pop');
- setTimeout(function(){p.scrollIntoView({block:'start'})},50)}
-function closePanel(){document.body.classList.remove('ad-panel','ad-panel-pop');if(popBg){popBg.remove();popBg=null}}
+ placeX(p);setTimeout(function(){placeX(p)},60)}
+function placeX(p){if(!popX)return;var r=p.getBoundingClientRect();
+ popX.style.top=Math.max(8,r.top-48)+'px';popX.style.left=Math.max(8,r.right-40)+'px'}
+function closePanel(){document.body.classList.remove('ad-panel','ad-panel-pop');if(popBg){popBg.remove();popBg=null}
+ if(popX){popX.remove();popX=null}
+ var p=document.querySelector(O.panel||'#cloudSync');
+ if(p&&popHome&&p.parentNode===document.body){popHome.parent.insertBefore(p,popHome.next&&popHome.next.parentNode===popHome.parent?popHome.next:null)}popHome=null}
 
 /* ---------- 로그아웃 확인 ---------- */
 function confirmOut(){var c=document.getElementById('adCf');
@@ -132,7 +152,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var c=docum
 document.addEventListener('click',function(e){if(menuOpen&&dr&&!e.target.closest('.ad-menu')&&!e.target.closest('.ad-more')){menuOpen=false;render()}
  if(popBg&&e.target.closest&&e.target.closest('#tabs button'))closePanel()},true);
 
-g.AccountDrawer={init:function(o){O=o||{};css();var go=function(){placeButtons();build();setInterval(function(){placeButtons();if(opened)render()},400)};
+g.AccountDrawer={init:function(o){O=o||{};css();document.body.classList.add('ad-ready');var go=function(){placeButtons();build();setInterval(function(){placeButtons();if(opened)render()},400)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()},
  open:open,close:close,openPanel:openPanel};
 })(window);

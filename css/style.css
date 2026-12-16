@@ -363,5 +363,93 @@ html[data-theme=light] .wr-sbar{background:rgba(115,159,0,.08);border-color:rgba
 
 /* v24 시안: 계정 메뉴 서랍 — 설정의 클라우드 백업 칸은 서랍에서 열 때만 보여요 */
 #cloudMount #cloudSync{display:none}
-body.ad-panel-pop #cloudMount #cloudSync{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12501;width:calc(100% - 32px);max-width:400px;margin:0;max-height:80vh;overflow:auto}
-body.ad-panel-pop #cloudMount #cloudSync>summary{pointer-events:none}
+body.ad-panel-pop #cloudSync{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12501;width:calc(100% - 32px);max-width:400px;margin:0;max-height:80vh;overflow:auto}
+body.ad-panel-pop #cloudSync>summary{pointer-events:none}
+
+/* ===== v25 시안: 남색→청록 그라데이션 테마 (서랍 머리 색에서 가져옴) =====
+   되돌리려면 이 블록만 지우면 예전 라임 테마로 돌아가요. 색은 아래 변수로 바꿔요. */
+:root{
+ --g1:#1B2550;--g2:#2B3F86;--g3:#1E6F78;            /* 서랍 머리 그라데이션 */
+ --grad:linear-gradient(135deg,#2B3F86 0%,#2A5A9C 45%,#1E8A8F 100%);
+ --grad-btn:linear-gradient(135deg,#3457B8 0%,#227F9C 55%,#1E9A98 100%);
+ --grad-bar:linear-gradient(90deg,#4C6FE0 0%,#2FA9B8 100%);
+ --pageGrad:radial-gradient(120% 60% at 0% 0%,rgba(43,63,134,.55) 0%,rgba(43,63,134,0) 60%),radial-gradient(90% 50% at 100% 0%,rgba(30,111,120,.38) 0%,rgba(30,111,120,0) 60%),linear-gradient(180deg,#0D1428 0%,#0B111E 60%,#0A1019 100%);
+ --lime:#3FC8C4;--bg:#0B111E;--card:#121A2C;--line:#22304A;--chip:#1A2540;--input:#0E1626;--track:#22304A;
+ --acTx:#5FD6D2;--acBar:#3FC8C4;--onLime:#06121A;--teal:#5AD1C8;--undone:#4A5A7A;--tabOff:#7482A0;--chipTx:#CBD6EA;
+}
+html[data-theme=light]{
+ --grad:linear-gradient(135deg,#2A3A7A 0%,#3A55A8 45%,#24868C 100%);
+ --grad-btn:linear-gradient(135deg,#2F4AA0 0%,#20708F 55%,#1B8585 100%);
+ --grad-bar:linear-gradient(90deg,#3D5BB5 0%,#23939B 100%);
+ --pageGrad:radial-gradient(120% 55% at 0% 0%,rgba(61,91,181,.20) 0%,rgba(61,91,181,0) 60%),radial-gradient(90% 45% at 100% 0%,rgba(35,147,155,.18) 0%,rgba(35,147,155,0) 60%),linear-gradient(180deg,#EEF3FA 0%,#F4F7FB 100%);
+ --lime:#1F8C90;--bg:#F1F5FA;--card:#FFFFFF;--line:#DCE4EF;--chip:#EAF0F7;--input:#F5F8FC;--track:#E1E8F1;
+ --acTx:#1B6E7A;--acBar:#207E8C;--onLime:#FFFFFF;--teal:#0B7A70;--undone:#8C99AE;--tabOff:#66748C;
+}
+html{background:var(--bg)}
+body{background:var(--pageGrad);background-attachment:fixed;background-repeat:no-repeat;min-height:100vh}
+/* 버튼: 남색→청록 그라데이션 + 흰 글씨 */
+.btn,.dbtn.pri,.sbtns button.pri,.mini.pri,.sug b.all,.wr-sbar .wr-sb-b,.wr-dlg .wr-pri{background:var(--grad-btn);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(30,111,120,.28)}
+html[data-theme=light] .btn,html[data-theme=light] .dbtn.pri,html[data-theme=light] .sbtns button.pri,html[data-theme=light] .mini.pri{color:#fff}
+.seg b.on,.pq .q.on,.done .cb{background:var(--grad-btn);border-color:transparent;color:#fff}
+.pq .q100:not(.on){border-color:var(--acBar);color:var(--acTx)}
+.bumps button:active{background:var(--grad-btn);color:#fff}
+/* 막대 · 진행 막대 */
+.bar i em,.pg i b{background:var(--grad-bar)}
+.tabs{background:rgba(14,20,36,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html[data-theme=light] .tabs{background:rgba(255,255,255,.9)}
+.tabs button.on:after{background:var(--grad-bar);width:26px}
+.card{background:linear-gradient(160deg,rgba(43,63,134,.16) 0%,rgba(30,111,120,.06) 100%),var(--card)}
+html[data-theme=light] .card{background:linear-gradient(160deg,rgba(61,91,181,.05) 0%,rgba(35,147,155,.03) 100%),var(--card)}
+.hbtn.on{border-color:var(--acBar);background:rgba(63,200,196,.16)}
+html[data-theme=light] .hbtn.on{background:rgba(32,126,140,.12)}
+.fpop-it.on{background:rgba(63,200,196,.14);border-color:rgba(63,200,196,.38)}
+html[data-theme=light] .fpop-it.on{background:rgba(32,126,140,.10);border-color:rgba(32,126,140,.3)}
+.wr-sbar{background:linear-gradient(135deg,rgba(43,63,134,.38),rgba(30,111,120,.28));border-color:rgba(95,214,210,.35)}
+html[data-theme=light] .wr-sbar{background:linear-gradient(135deg,rgba(61,91,181,.12),rgba(35,147,155,.10));border-color:rgba(32,126,140,.3)}
+/* 구동 화면: 같은 그라데이션 */
+html,html[data-theme=light]{ }
+#wrSplash{background:radial-gradient(90% 60% at 50% 38%,rgba(43,63,134,.55) 0%,rgba(43,63,134,0) 70%),linear-gradient(160deg,#141C3D 0%,#1B2550 40%,#1B4E6A 78%,#1E6F78 100%)}
+html[data-theme=light] #wrSplash{background:radial-gradient(90% 60% at 50% 38%,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 70%),linear-gradient(160deg,#2A3A7A 0%,#3457A8 45%,#24868C 100%)}
+#wrSplash .wr-spin,html[data-theme=light] #wrSplash .wr-spin{border-color:rgba(255,255,255,.25);border-top-color:#7FE3DF}
+#wrSplash img{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+/* 프로필 팝업 닫기 버튼 */
+.ad-pop-x{position:fixed;z-index:12502;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.ad-panel-pop .cs-pop-bg{background:rgba(4,8,18,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+body.ad-panel-pop #cloudSync{box-shadow:0 20px 50px rgba(0,0,0,.5);border-color:rgba(95,214,210,.25)}
+/* ☰ 한 줄: 맨 위, 샘플 띠보다 위 */
+.ad-top{margin-bottom:-2px}
+/* v25: 백업 칸의 로그아웃은 숨김 (메뉴 서랍의 로그아웃만 사용) */
+body.ad-ready .cs [data-cs=out]{display:none}
+
+/* v25 시안: 설정 화면 (Grok 설정처럼 묶음 목록 + 하위 화면) */
+#data.st-on>header,#data.st-on>#xKpis{display:none}
+#data.st-on>.card,#data.st-on>#cloudMount{display:none}
+#data.st-on.st-sub>.card.st-show,#data.st-on.st-sub>#cloudMount.st-show{display:block}
+#data.st-on.st-sub>#cloudMount.st-show #cloudSync{display:block!important}
+#data.st-on.st-sub .card.st-show>.ct .ftog{display:none}
+.st-head,.st-subbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 0 8px}
+.st-subbar[hidden]{display:none}
+.st-head b,.st-subbar b{flex:1;text-align:center;font-size:18px;font-weight:800;color:var(--hi)}
+.st-sp{width:42px}
+.st-round{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--hi);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.st-label{margin:18px 6px 8px;font-size:13px;font-weight:600;color:var(--sub)}
+.st-group{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(160deg,rgba(43,63,134,.18),rgba(30,111,120,.06)),var(--card)}
+html[data-theme=light] .st-group{background:var(--card)}
+.st-row{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:0 14px;background:transparent;color:var(--txt);font-size:15.5px;text-align:left;position:relative}
+.st-row+.st-row:before{content:"";position:absolute;left:48px;right:0;top:0;height:1px;background:var(--line)}
+.st-row:active{background:rgba(95,214,210,.08)}
+.st-row i{font-style:normal;width:24px;text-align:center;font-size:17px}
+.st-row .st-t{flex:1}
+.st-row small{color:var(--sub);font-size:13.5px}
+.st-row em{font-style:normal;color:var(--sub);font-size:20px;line-height:1}
+.st-danger{display:block;width:100%;margin-top:22px;min-height:52px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:#FF6B6B;font-size:15.5px;font-weight:700}
+html[data-theme=light] .st-danger{color:#D23B3B}
+.st-search{display:flex;align-items:center;gap:8px;margin:18px 0 8px;padding:0 16px;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub)}
+.st-search input{flex:1;border:0;background:transparent;color:var(--txt);font-size:15px;outline:none;min-width:0}
+.st-empty{padding:30px 0;text-align:center;color:var(--sub);font-size:14px}
+/* v25: 시작 로그인 화면도 같은 그라데이션 */
+.cs-start{background:radial-gradient(90% 60% at 50% 30%,rgba(43,63,134,.55) 0%,rgba(43,63,134,0) 70%),linear-gradient(160deg,#141C3D 0%,#1B2550 40%,#1B4E6A 78%,#1E6F78 100%)!important}
+.cs-start .ss-g{background:#FFFFFF!important;color:#14204A!important}
+.cs-start .ss-skip{border-color:rgba(255,255,255,.35)!important;color:#fff!important}
+.cs-start .ss-lead,.cs-start .ss-note{color:#C9D4EA!important}
+.cs-start li i{background:#3FC8C4!important;color:#06121A!important}
