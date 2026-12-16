@@ -34,7 +34,7 @@ function css(){if(document.getElementById('adStyle'))return;var s=document.creat
  +'.ad-it small{margin-left:auto;color:var(--sub,#8B95A8);font-size:12px;font-weight:500}'
  +'.ad-sync{margin:6px 12px 4px;font-size:12.5px;color:var(--sub,#8B95A8)}.ad-sync.wait,.ad-sync.warn{color:#E0A030}'
  +'.ad-ft{border-top:1px solid var(--line,#222A38);padding:14px 16px 16px}'
- +'.ad-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:0;background:linear-gradient(135deg,#D4FF4A 0%,#C6F432 55%,#9ED61E 100%);color:#0E121B;font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(198,244,50,.22)}'
+ +'.ad-g{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:0;background:var(--grad-btn,linear-gradient(135deg,#3457B8 0%,#227F9C 55%,#1E9A98 100%));color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(30,111,120,.28)}'
  +'.ad-g svg{background:#fff;border-radius:50%;padding:2px;width:22px;height:22px}'
  +'.ad-note{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--sub,#8B95A8);text-align:center;word-break:keep-all}'
  +'.ad-prof{position:relative;display:flex;align-items:center;gap:10px}'
@@ -50,7 +50,7 @@ function css(){if(document.getElementById('adStyle'))return;var s=document.creat
  +'.ad-cf[hidden]{display:none}.ad-cfb{width:100%;max-width:320px;padding:22px 20px 16px;border-radius:18px;background:var(--card,#161B26);border:1px solid var(--line,#222A38);text-align:center;color:var(--txt,#E8ECF4)}'
  +'.ad-cfb h2{margin:0;font-size:18px;color:var(--hi,var(--txt,#E8ECF4))}.ad-cfb p{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--sub,#8B95A8);word-break:keep-all}'
  +'.ad-cfb .ad-row{display:flex;gap:8px;margin-top:18px}.ad-cfb .ad-row button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line,#222A38);background:transparent;color:var(--txt,#E8ECF4);font:inherit;font-size:15px;font-weight:700;cursor:pointer}'
- +'.ad-cfb .ad-row .pri{background:var(--acBar,#C6F432);border-color:transparent;color:var(--onLime,#0E121B)}'
+ +'.ad-cfb .ad-row .pri{background:var(--grad-btn,var(--acBar,#3FC8C4));border-color:transparent;color:#fff}'
  /* 계정 칸을 서랍에서 열 때: 설정 화면 위에 창처럼 */
  +'body.ad-panel #cloudSync,body.ad-panel .cs{display:block!important}'
  +'body.ad-panel-pop .cs-pop-bg{position:fixed;inset:0;z-index:12500;background:rgba(4,6,12,.62)}'
