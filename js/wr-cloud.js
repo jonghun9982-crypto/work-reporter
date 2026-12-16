@@ -37,7 +37,7 @@ CloudSync.init({loginToRecord:true,app:'work-reporter',title:'Work Reporter',
  what:'업무 기록·메모·분류·보고서 정보',
  note:'업무·메모·분류·보고서 정보가 맞춰져요. 화면 모드·폰트·예시 데이터는 이 기기에만 있어요.',
  theme:{bg:'var(--card)',fg:'var(--txt)',sub:'var(--sub)',line:'var(--line)',accent:'var(--acBar)',acfg:'var(--onLime)'},
- start:{title:'Work Reporter',icon:'icon-180.png?v=17',mark:'📋',
+ start:{title:'Work Reporter',icon:'icon-180.png?v=26',mark:'📋',
   lead:'업무를 기록하고 <b>주간·월간 보고서</b>로 정리해요.',
   feats:['폰·아이패드·PC에서 같은 업무 기록','기기를 바꿔도 클라우드에서 복구'],
   theme:{bg:'#121A33',fg:'#E8ECF4',sub:'#9AA6C0',line:'#2A3A5C',ac:'#3FC8C4',acfg:'#06121A',btn:'#2E6FA8',btnfg:'#FFFFFF',bd:'0',r:'14px',ic:'#161B26'}},
@@ -47,5 +47,5 @@ CloudSync.init({loginToRecord:true,app:'work-reporter',title:'Work Reporter',
  resolve:function(k,l,c,first){return (k==='legacySeen'||k==='notesSeen')?union(l,c):(first&&(k==='cats'||k==='profile'))?c:l}});
 })();
 /* v24: 왼쪽 위 ☰ 계정 메뉴 */
-if(window.AccountDrawer)AccountDrawer.init({appName:'Work Reporter',icon:'icon-180.png?v=17',headers:'.view > header',sync:window.CloudSync,panel:'#cloudSync',loginToRecord:true,
+if(window.AccountDrawer)AccountDrawer.init({appName:'Work Reporter',icon:'icon-180.png?v=26',headers:'.view > header',sync:window.CloudSync,panel:'#cloudSync',loginToRecord:true,
  settings:function(){if(window.WR)WR.show('data')}});

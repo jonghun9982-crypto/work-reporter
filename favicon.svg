@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B2550"/>
+      <stop offset=".42" stop-color="#2B3F86"/>
+      <stop offset=".75" stop-color="#23608A"/>
+      <stop offset="1" stop-color="#1E8A8F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".22" cy=".12" r=".8">
+      <stop offset="0" stop-color="#6E86E0" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#6E86E0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx=".9" cy=".95" r=".7">
+      <stop offset="0" stop-color="#4FD6CF" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#4FD6CF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sheet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6F1F6"/>
+    </linearGradient>
+    <linearGradient id="chk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2FB3B0"/>
+      <stop offset="1" stop-color="#1E8A8F"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <rect width="512" height="512" fill="url(#glow2)"/>
+  <!-- report sheet -->
+  <rect x="118" y="86" width="276" height="340" rx="44" fill="#0B1430" opacity=".28" transform="translate(0,12)"/>
+  <rect x="118" y="86" width="276" height="340" rx="44" fill="url(#sheet)"/>
+  <!-- row 1 -->
+  <rect x="160" y="140" width="52" height="52" rx="15" fill="url(#chk)"/>
+  <path d="M173 166 l9 9 l17 -19" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="230" y="157" width="122" height="19" rx="9.5" fill="#2B3F86" opacity=".85"/>
+  <!-- row 2 -->
+  <rect x="160" y="230" width="52" height="52" rx="15" fill="url(#chk)"/>
+  <path d="M173 256 l9 9 l17 -19" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="230" y="247" width="98" height="19" rx="9.5" fill="#2B3F86" opacity=".85"/>
+  <!-- row 3 -->
+  <rect x="160" y="320" width="52" height="52" rx="15" fill="#DCE6F2"/>
+  <rect x="230" y="337" width="112" height="19" rx="9.5" fill="#9FB0CC"/>
+</svg>
