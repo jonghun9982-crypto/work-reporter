@@ -28,7 +28,7 @@ function merge3(B,L,C,resolve){var M=new Map(),keys=new Set();L.forEach(function
 
 var O=null,F=null,auth=null,db=null,user=null,cloud=null,unsub=null,mock=false,ready=false;
 var pendN=0,pendT=0,deferT=0,lastOk=false,pullWait=false;
-var authKnown=false,busy=false,running=false,again=false,err='',online=navigator.onLine!==false,signing=false,timer=0,applying=false,count=0,loading=null,remoteNote=false;
+var authKnown=false,held=false,syncedOnce=false,busy=false,running=false,again=false,err='',online=navigator.onLine!==false,signing=false,timer=0,applying=false,count=0,loading=null,remoteNote=false;
 var K=function(s){return O.app+'.cloud.'+s};
 var ls={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
 function baseGet(){try{var j=JSON.parse(ls.get(K('base'))||'null');if(j&&user&&j.uid===user.uid&&j.h)return new Map(Object.entries(j.h))}catch(e){}return null}
@@ -58,20 +58,21 @@ function login(){err='';if(!F){if(!online){err='auth/network-request-failed';ren
  pr.then(function(){signing=false;render()}).catch(function(e){var c=e.code||String(e);
   if(c==='auth/operation-not-supported-in-environment'||c==='auth/popup-blocked'){F.au.signInWithRedirect(auth,p).catch(function(e2){signing=false;err=e2.code||String(e2);render()});return}
   signing=false;if(!/popup-closed|cancelled-popup/.test(c))err=c;render()})}
-function logout(){if(!confirm('로그아웃할까요?\n로그아웃해도 이 기기의 기록은 지워지지 않아요.'))return;
+function logout(){if(O.loginToRecord){if(!confirm('로그아웃할까요?\n기록은 계정에 안전하게 보관되고, 로그아웃하면 샘플 데이터로 둘러보기만 할 수 있어요.'))return}else if(!confirm('로그아웃할까요?\n로그아웃해도 이 기기의 기록은 지워지지 않아요.'))return;
  if(mock){mock=false;render();return}
- stop();ls.del(K('base'));ls.del(K('on'));ls.del(K('last'));ls.set(K('skip'),'1');
+ stop();ls.del(K('base'));ls.del(K('on'));ls.del(K('last'));ls.set(K('skip'),'1');syncedOnce=false;if(O.loginToRecord)ls.del(K('skip'));
  F.au.signOut(auth).catch(function(e){err=e.code||String(e)}).then(render)}
 
 /* ---------- 동기화 ---------- */
 function listen(){stop();var first=true;
  unsub=F.fs.onSnapshot(col(),function(s){var m=new Map();s.forEach(function(d){var v=d.data();if(v&&typeof v.k==='string'&&typeof v.d==='string')m.set(v.k,v.d)});
   var remote=!first&&s.docChanges().some(function(c){return !c.doc.metadata.hasPendingWrites});
-  cloud=m;count=m.size;if(first){first=false;if(s.metadata&&s.metadata.fromCache&&navigator.onLine===false)pullWait=true;sync()}else if(remote&&!running)schedule(400);pendSoon();render()},
+  cloud=m;count=m.size;if(first){first=false;if(s.metadata&&s.metadata.fromCache&&navigator.onLine===false)pullWait=true;if(!held)sync()}else if(remote&&!running)schedule(400);pendSoon();render()},
  function(e){err=e.code||String(e);render()})}
 function schedule(ms){clearTimeout(timer);timer=setTimeout(function(){sync()},ms==null?1200:ms)}
 function sameMap(a,b){if(a.size!==b.size)return false;var ok=true;a.forEach(function(v,k){if(ok&&b.get(k)!==v)ok=false});return ok}
-async function sync(opt){opt=opt||{};if(!user||!cloud||mock)return;if(running){again=true;return}
+async function sync(opt){opt=opt||{};if(!user||!cloud||mock||held)return;   // v23: 로그인 후 옮기기 확인 전에는 맞추지 않음
+if(running){again=true;return}
  var defer=!!(O.canApply&&!O.canApply());   // v21: 입력·편집 중이면 올리기는 하고, 받은 내용을 화면에 넣는 것만 미뤄요
  running=true;busy=true;err='';render();
  try{
@@ -97,7 +98,7 @@ async function sync(opt){opt=opt||{};if(!user||!cloud||mock)return;if(running){a
   var ops=[];M.forEach(function(v,k){if(C.get(k)!==v)ops.push(['set',k,v])});gone.forEach(function(k){ops.push(['del',k])});
   for(var i=0;i<ops.length;i+=400){var b=F.fs.writeBatch(db);ops.slice(i,i+400).forEach(function(o){var r=F.fs.doc(col(),docId(o[1]));
     if(o[0]==='set')b.set(r,{k:o[1],d:o[2],u:F.fs.serverTimestamp()});else b.delete(r)});await b.commit()}
-  baseSet(M);lastOk=true;if(online&&!pullWait)ls.set(K('last'),new Date().toISOString());   // v21: 클라우드와 실제로 맞춰졌을 때만 '마지막 동기화' 기록
+  baseSet(M);lastOk=true;syncedOnce=true;if(online&&!pullWait)ls.set(K('last'),new Date().toISOString());   // v21: 클라우드와 실제로 맞춰졌을 때만 '마지막 동기화' 기록
   }
  }catch(e){err=e.code||e.message||String(e);lastOk=false}
  running=false;pendSoon();busy=false;render();if(again){again=false;schedule(300)}}
@@ -195,8 +196,8 @@ function startRender(){var want=startWant();
   +(o.feats&&o.feats.length?'<ul>'+o.feats.map(function(f,i){return '<li><i>'+(i+1)+'</i><span>'+f+'</span></li>'}).join('')+'</ul>':'')
   +(e?'<p class="ss-err" role="alert">'+esc(hint(e))+'</p>':'')
   +(wait?'<p class="ss-wait">로그인 중…</p>':'<button type="button" class="ss-g" data-ss="in"'+(!F&&online&&!err?' disabled':'')+'>'+G+'<span>'+(!F&&online&&!err?'준비 중…':(e?'Google로 다시 시도':'Google로 로그인'))+'</span></button>')
-  +'<button type="button" class="ss-skip" data-ss="skip">로그인 없이 쓰기</button>'
-  +'<p class="ss-note">로그인은 선택이에요. 로그인하지 않아도 모든 기능을 쓸 수 있고, 기록은 이 기기에 저장돼요. 나중에 「클라우드 백업」에서 로그인할 수 있어요.'+(standalone&&isIOS?' 홈 화면 앱에서는 Google 로그인이 막힐 수 있어요. 그럴 땐 Safari에서 이 주소를 열어 로그인해 주세요.':'')+'</p></div>';
+  +'<button type="button" class="ss-skip" data-ss="skip">'+(O.loginToRecord?'로그인 없이 둘러보기':'로그인 없이 쓰기')+'</button>'
+  +'<p class="ss-note">'+(O.loginToRecord?'로그인하지 않아도 <b>샘플 데이터</b>로 둘러볼 수 있어요. <b>기록 저장</b>은 로그인한 뒤에 할 수 있고, 기록은 내 계정에 안전하게 보관돼요.':'로그인은 선택이에요. 로그인하지 않아도 모든 기능을 쓸 수 있고, 기록은 이 기기에 저장돼요. 나중에 「클라우드 백업」에서 로그인할 수 있어요.')+(standalone&&isIOS?' 홈 화면 앱에서는 Google 로그인이 막힐 수 있어요. 그럴 땐 Safari에서 이 주소를 열어 로그인해 주세요.':'')+'</p></div>';
  if(startEl.getAttribute('data-h')!==h){startEl.innerHTML=h;startEl.setAttribute('data-h',h)}
  startEl.hidden=false;
  startEl.querySelectorAll('[data-ss]').forEach(function(b){b.onclick=b.getAttribute('data-ss')==='in'?function(){if(!F){err='';loading=null;render();load().then(render);return}login()}:startSkip})}
@@ -212,7 +213,7 @@ function render(){if(!O)return;css();startRender();var e=panel();if(!e)return;va
  if(!u){h+='<p class="cs-lead">Google로 로그인하면 '+esc(O.what)+'이 <b>내 계정 칸</b>에만 백업돼요. 아이폰·아이패드·PC에서 같은 기록을 볼 수 있어요.</p>'
    +((mock&&mock.err)||(err&&!signing)?'<p class="cs-err" role="alert">'+esc(hint((mock&&mock.err)||err))+'</p>':'')
    +(signing?'<p>로그인 중…</p>':'<button type="button" class="cs-g" data-cs="in">'+G+'<span>Google로 계속하기</span></button>')
-   +'<p>로그인하지 않아도 지금처럼 <b>이 기기에만</b> 저장돼요. 다른 사람은 내 백업을 볼 수 없어요.</p>';}
+   +O.loginToRecord?'<p>로그인하면 기록을 저장할 수 있어요. 기록은 <b>내 계정</b>에 보관되고, 다른 사람은 볼 수 없어요.</p>':'<p>로그인하지 않아도 지금처럼 <b>이 기기에만</b> 저장돼요. 다른 사람은 내 백업을 볼 수 없어요.</p>';}
  else{var nm=u.displayName||(u.email||'').split('@')[0]||'?';
   h+='<div class="cs-prof"><span class="cs-av">'+(u.photoURL?'<img src="'+esc(u.photoURL)+'" alt="" referrerpolicy="no-referrer">':esc([...nm][0].toUpperCase()))+'</span><div><div class="cs-nm">'+esc(nm)+'</div><div class="cs-em">'+esc(u.email||'')+'</div></div></div>'
    +(st==='err'?'<p class="cs-err" role="alert">'+esc(hint((mock&&mock.err)||err))+'</p>':'')
@@ -232,7 +233,13 @@ window.CloudSync={
   var go=function(){render();var mo=new MutationObserver(function(){if(O.mount&&O.mount()&&(!el||!document.body.contains(el)))render()});mo.observe(document.body,{childList:true,subtree:true});
    if((ls.get(K('on'))==='1'||(O.start&&ls.get(K('skip'))!=='1'))&&online)load().then(render)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()},
- changed:changed,sync:function(o){return sync(o)},forget:forget,purge:purge,render:render,showBar:showBar,
+ changed:changed,sync:function(o){return sync(o)},
+ /* v23: 로그인해야 기록 (loginToRecord 앱용) */
+ authState:function(){var u=mock&&mock.user||user;return {known:ready||!!mock,user:!!u,uid:u?(u.uid||'mock'):'',signing:signing}},
+ login:function(){if(mock)return;if(!F){if(!online){err='auth/network-request-failed';render();return}load().then(function(){if(F)login();else render()});return}login()},
+ hold:function(v){held=!!v;if(!held&&user&&cloud)schedule(100)},
+ held:function(){return held},
+ synced:function(){return syncedOnce||!!ls.get(K('last'))},forget:forget,purge:purge,render:render,showBar:showBar,
  status:function(){return {state:state(),user:!!user,count:count}},
  _merge3:merge3,_fp:fp
 };

@@ -33,11 +33,11 @@ var set=Storage.prototype.setItem,del=Storage.prototype.removeItem;
 Storage.prototype.setItem=function(k,v){set.call(this,k,v);if(this===localStorage&&WATCH.indexOf(k)>=0)CloudSync.changed()};
 Storage.prototype.removeItem=function(k){del.call(this,k);if(this===localStorage&&WATCH.indexOf(k)>=0)CloudSync.changed()};
 function union(a,b){try{var x=JSON.parse(a),y=JSON.parse(b);Object.keys(y).forEach(function(k){x[k]=x[k]||y[k]});return JSON.stringify(x)}catch(e){return a}}
-CloudSync.init({app:'work-reporter',title:'Work Reporter',
+CloudSync.init({loginToRecord:true,app:'work-reporter',title:'Work Reporter',
  what:'업무 기록·메모·분류·보고서 정보',
  note:'업무·메모·분류·보고서 정보가 맞춰져요. 화면 모드·폰트·예시 데이터는 이 기기에만 있어요.',
  theme:{bg:'var(--card)',fg:'var(--txt)',sub:'var(--sub)',line:'var(--line)',accent:'var(--acBar)',acfg:'var(--onLime)'},
- start:{title:'Work Reporter',mark:'📋',
+ start:{title:'Work Reporter',icon:'icon-180.png?v=17',mark:'📋',
   lead:'업무를 기록하고 <b>주간·월간 보고서</b>로 정리해요.',
   feats:['폰·아이패드·PC에서 같은 업무 기록','기기를 바꿔도 클라우드에서 복구'],
   theme:{bg:'#0E121B',fg:'#E8ECF4',sub:'#8B95A8',line:'#2C3547',ac:'#C6F432',acfg:'#0E121B',btn:'#C6F432',btnfg:'#0E121B',bd:'0',r:'14px',ic:'#161B26'}},
