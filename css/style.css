@@ -489,3 +489,133 @@ body.wr-on-data .ad-top{display:none}
 .ad-it.ad-set{min-height:52px;margin:2px 0 6px;background:linear-gradient(135deg,rgba(43,63,134,.34),rgba(30,111,120,.26));border:1px solid rgba(95,214,210,.28);font-size:16px;font-weight:700}
 html[data-theme=light] .ad-it.ad-set{background:linear-gradient(135deg,rgba(61,91,181,.12),rgba(35,147,155,.10));border-color:rgba(32,126,140,.28)}
 .ad-it.ad-set:after{content:"›";margin-left:auto;color:var(--sub);font-size:20px;font-weight:500}
+
+/* ===== v31: ☰ → Grok 스타일 설정 덮개 ===== */
+#data.wr-sheet{display:block;position:fixed;inset:0;z-index:11000;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ padding:0 16px calc(40px + env(safe-area-inset-bottom));background:#0E121B;color:var(--txt);
+ opacity:0;transform:translateY(14px);transition:opacity .24s ease,transform .28s cubic-bezier(.2,.8,.2,1)}
+#data.wr-sheet.wr-in{opacity:1;transform:none}
+html[data-theme=light] #data.wr-sheet{background:#F5F6F8}
+body.wr-settings-open{overflow:hidden}
+body.wr-settings-open .cs-line{visibility:hidden}
+body.wr-settings-open .sheet-bg{z-index:14000}
+body.wr-settings-open .toast{z-index:14500}
+#data.wr-sheet .st-home,#data.wr-sheet .st-subbar,#data.wr-sheet>.card,#data.wr-sheet>#cloudMount{max-width:560px;margin-left:auto;margin-right:auto}
+/* 머리: 고정 + 반투명 유리 */
+#data .st-stick{position:sticky;top:0;z-index:3;margin:0 -16px;padding:0 16px 10px;background:rgba(14,18,27,.78);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+html[data-theme=light] #data .st-stick{background:rgba(245,246,248,.80)}
+#data .st-subbar{position:sticky;top:0;z-index:3;margin:0 -16px 6px;padding-left:12px;padding-right:12px;background:rgba(14,18,27,.78);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+html[data-theme=light] #data .st-subbar{background:rgba(245,246,248,.80)}
+#data .st-head{padding:calc(12px + env(safe-area-inset-top)) 0 12px}
+#data .st-subbar{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:12px}
+#data .st-head b,#data .st-subbar b{font-size:18px;font-weight:700;letter-spacing:-.01em}
+#data .st-round{width:44px;height:44px;border:0;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.10);cursor:pointer}
+#data .st-round svg{width:22px;height:22px}
+html:not([data-theme=light]) #data .st-round{background:#262C38;color:#fff;box-shadow:none}
+#data .st-sp{width:44px}
+#data .st-back{display:inline-flex;align-items:center;gap:2px;min-width:76px;height:40px;padding:0 12px 0 6px;border:0;border-radius:999px;background:transparent;color:var(--hi);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+#data .st-back:active{background:rgba(127,140,160,.16)}
+#data .st-subbar .st-sp{width:76px}
+/* 검색 */
+#data .st-search{margin:2px 0 0;min-height:46px;padding:0 8px 0 16px;border:0;background:#E9EBEF;color:#5A6373}
+html:not([data-theme=light]) #data .st-search{background:#1B212D;color:#9AA4B6}
+#data .st-search svg{flex:none;width:19px;height:19px}
+#data .st-search input{font-size:16px}
+#data .st-search input::placeholder{color:#5A6373}
+html:not([data-theme=light]) #data .st-search input::placeholder{color:#9AA4B6}
+#data .st-clear{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:rgba(127,140,160,.22);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#data .st-clear[hidden]{display:none}
+#data .st-clear svg{width:15px;height:15px}
+/* 계정 카드 */
+#data #stAcct{margin-top:16px}
+#data #stAcct[hidden]{display:none}
+#data .st-acct{width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;border:0;border-radius:20px;background:#fff;color:var(--txt);text-align:left;font:inherit;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html:not([data-theme=light]) #data .st-acct{background:#171D29}
+#data button.st-acct{cursor:pointer}
+#data .st-av{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#E3E7EE;color:#3A4354;font-weight:700;font-size:20px}
+html:not([data-theme=light]) #data .st-av{background:#262E3E;color:#C9D2E2}
+#data .st-av img{width:100%;height:100%;object-fit:cover}
+#data .st-av svg{width:26px;height:26px}
+#data .st-an{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#data .st-an b{font-size:16.5px;font-weight:700;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#data .st-an small{font-size:13.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#data .st-an em{font-style:normal;font-size:12.5px;font-weight:600;color:#1E7A4A;margin-top:2px}
+html:not([data-theme=light]) #data .st-an em{color:#6FD79A}
+#data .st-an em.warn,#data .st-an em.wait{color:#9A5B00}
+html:not([data-theme=light]) #data .st-an em.warn,html:not([data-theme=light]) #data .st-an em.wait{color:#E0A030}
+#data .st-chev{font-style:normal;color:#8A93A3;font-size:22px;line-height:1}
+#data .st-acct.guest{flex-wrap:wrap}
+#data .st-glogin{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#111;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+html:not([data-theme=light]) #data .st-glogin{background:#fff;color:#111}
+/* 묶음 카드 */
+#data .st-label{margin:22px 16px 8px;font-size:14px;font-weight:600;color:var(--sub)}
+#data .st-group{border:0;border-radius:20px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+html:not([data-theme=light]) #data .st-group{background:#171D29}
+#data .st-row{min-height:56px;padding:0 16px;gap:14px;font-size:16px;cursor:pointer}
+#data .st-row+.st-row:before{left:50px;background:#E6E8EC}
+html:not([data-theme=light]) #data .st-row+.st-row:before{background:#252D3C}
+#data .st-row i{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--txt)}
+#data .st-row small{color:var(--sub);font-size:14.5px}
+#data .st-row em{color:#9AA2B0;font-size:22px}
+html:not([data-theme=light]) #data .st-row em{color:#6F7A8C}
+#data .st-danger{border:0;border-radius:20px;background:#fff;margin-top:22px}
+html:not([data-theme=light]) #data .st-danger{background:#171D29}
+#data .st-danger[hidden]{display:none}
+#data .st-danger.st-del{margin-top:10px}
+#data .st-empty{color:var(--sub)}
+/* 하위 화면 카드 */
+#data.st-on.st-sub>.card.st-show,#data.st-on.st-sub>#cloudMount.st-show{margin-top:8px}
+@media (prefers-reduced-motion:reduce){#data.wr-sheet{transition:none}}
+
+/* 게스트 계정 카드: 설명이 잘리지 않게 줄을 바꾸고, 좁으면 로그인 버튼을 아래로 */
+#data .st-acct.guest .st-an small{white-space:normal;word-break:keep-all;line-height:1.4}
+#data .st-acct.guest{display:grid;grid-template-columns:52px 1fr;align-items:center}
+#data .st-acct.guest .st-glogin{grid-column:2;justify-self:start;margin-top:8px}
+/* v31: 설정 덮개는 앱 폰트를 그대로 따라감 */
+#data.wr-sheet,#data.wr-sheet button,#data.wr-sheet input,#data.wr-sheet textarea,#data.wr-sheet select{font-family:var(--font-sans)}
+
+/* ===== v31 시안: 태블릿·PC 넓은 화면 ===== */
+@media (min-width:720px){
+ .app{max-width:740px;padding-left:28px;padding-right:28px}
+ .ad-top{margin-left:-8px}
+ .tabs button{max-width:160px;font-size:15px}
+ .sheet{max-width:640px}
+ #data.wr-sheet{padding-left:28px;padding-right:28px}
+ #data.wr-sheet .st-home,#data.wr-sheet .st-subbar,#data.wr-sheet>.card,#data.wr-sheet>#cloudMount{max-width:640px}
+ /* 태블릿: 주차별 추이 + 분류별 비중 나란히 */
+ #monthly.view.on{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}
+ #monthly.view.on>*{grid-column:1/-1;min-width:0}
+ #monthly.view.on>#mProjCard+div.card{grid-column:1}
+ #monthly.view.on>#mProjCard+div.card+div.card{grid-column:2}
+ #mCal .cal s{font-size:13px}
+}
+@media (min-width:1024px){
+ .app{max-width:1040px;padding-left:32px;padding-right:32px}
+ #data.wr-sheet .st-home,#data.wr-sheet .st-subbar,#data.wr-sheet>.card,#data.wr-sheet>#cloudMount{max-width:700px}
+ .tabs button{max-width:170px}
+ /* 프로젝트: 진행 중 카드 2열 */
+ #pList{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+ #pList>.card{margin-top:0}
+ #pHold{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+ #pHold>.card{margin-top:12px}
+ /* 월간: 달력 + 프로젝트별 소요, 주차별 추이 + 분류별 비중 */
+ #monthly.view.on{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:18px}
+ #monthly.view.on>#mCalCard{grid-column:1}
+ #monthly.view.on>#mProjCard{grid-column:2}
+ #mProjCard #mProj{max-height:none}
+ #monthly.view.on>.card:last-child{justify-self:center;width:min(100%,420px)}
+ /* 주간: 2열 */
+ #weekly.view.on{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:start}
+ #weekly.view.on>*{grid-column:1/-1;min-width:0}
+ #weekly.view.on>div.card:nth-of-type(3){grid-column:1}
+ #weekly.view.on>div.card:nth-of-type(4){grid-column:2}
+ #weekly.view.on>div.card:nth-of-type(5){grid-column:1}
+ #weekly.view.on>div.card:nth-of-type(6){grid-column:2}
+ #weekly.view.on>.card:last-child{justify-self:center;width:min(100%,420px)}
+ /* 평균 소요: 요약 + 찾기 나란히 */
+ #avg.view.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:18px;align-items:start}
+ #avg.view.on>*{grid-column:1/-1;min-width:0}
+ #avg.view.on>#aHero{grid-column:1}
+ #avg.view.on>#aHero+div.card{grid-column:2}
+}
+

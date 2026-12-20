@@ -261,7 +261,7 @@ function panel(){var p=O.mount&&O.mount();if(!p)return null;
   if(O.place)O.place(p,el);else p.appendChild(el)}
  return el}
 function render(){if(!O)return;css();startRender();var e=panel();if(!e)return;var st=state(),u=mock&&mock.user||user,last=mock&&mock.last||ls.get(K('last')),n=mock&&mock.count!=null?mock.count:count;
- var h='<summary><span>'+(O.compact?'클라우드 백업':'☁️ 클라우드 백업')+'</span><span class="cs-pill st-'+st+'" aria-label="상태: '+STX[st]+'"><i aria-hidden="true"></i>'+STX[st]+'</span></summary><div class="cs-b">';
+ var h='<summary><span>'+'클라우드 백업'+'</span><span class="cs-pill st-'+st+'" aria-label="상태: '+STX[st]+'"><i aria-hidden="true"></i>'+STX[st]+'</span></summary><div class="cs-b">';
  if(!u){h+='<p class="cs-lead">Google로 로그인하면 '+esc(O.what)+'이 <b>내 계정 칸</b>에만 백업돼요. 아이폰·아이패드·PC에서 같은 기록을 볼 수 있어요.</p>'
    +((mock&&mock.err)||(err&&!signing)?'<p class="cs-err" role="alert">'+esc(hint((mock&&mock.err)||err))+'</p>':'')
    +(signing?'<p>로그인 중…</p>':'<button type="button" class="cs-g" data-cs="in">'+G+'<span>Google로 계속하기</span></button>')
@@ -276,7 +276,7 @@ function render(){if(!O)return;css();startRender();var e=panel();if(!e)return;va
      +'<p>기록은 저장할 때마다 자동으로 맞춰져요. 「클라우드에서 다시 받기」는 이 기기 내용을 클라우드 기록으로 바꿔요.</p>'
      :'<div class="cs-row"><button type="button" class="cs-btn pri" data-cs="now"'+(st==='busy'||st==='off'?' disabled':'')+'>'+(st==='err'?'다시 시도':'지금 동기화')+'</button><button type="button" class="cs-btn" data-cs="out">로그아웃</button></div>')
    +(O.after?O.after(u):'')
-   +'<p>'+esc(O.note||'')+' 로그아웃은 왼쪽 위 ☰ 메뉴에서 해요.</p>';}
+   +'<p>'+esc(O.note||'')+' 로그아웃은 설정 화면 맨 아래에서 해요.</p>';}
  h+='</div>';
  var wasOpen=e.open;e.innerHTML=h;e.open=wasOpen;
  e.querySelectorAll('[data-cs]').forEach(function(b){var a=b.getAttribute('data-cs');b.onclick=a==='in'?login:a==='out'?logout:a==='re'?function(){if(mock)return;cfRedownload()}:function(){err='';if(mock)return;if(O.cloudFirst&&cfOff){cfAdopt(false);return}if(!cloud&&user)listen();else sync()}});

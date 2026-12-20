@@ -83,7 +83,7 @@ CloudSync.init({loginToRecord:true,cloudFirst:true,stashLegacy:stashLegacy,wipeL
 })();
 /* v24: 왼쪽 위 ☰ 계정 메뉴 */
 if(window.AccountDrawer)AccountDrawer.init({appName:'Work Reporter',icon:'icon-180.png?v=27',headers:'.view > header',sync:window.CloudSync,panel:'#cloudSync',loginToRecord:true,
- settings:function(){if(window.WR)WR.show('data');var D=document.getElementById('data');if(D&&D.classList.contains('st-sub')&&window.WRSettings)WRSettings.back()}   // v30: ☰ → 설정은 항상 설정 목록부터
+ settings:function(){if(window.WRSettings)WRSettings.open();else if(window.WR)WR.show('data');var D=document.getElementById('data');if(D&&D.classList.contains('st-sub')&&window.WRSettings)WRSettings.back()}   // v30: ☰ → 설정은 항상 설정 목록부터
 });
 
 ;(function(){var st=document.createElement('style');st.textContent='.cs-legacy{margin-top:14px;padding:12px;border-radius:12px;border:1px solid rgba(224,160,48,.45);background:rgba(224,160,48,.08)}.cs-legacy>b{font-size:14px}.cs-legacy p{margin-top:6px!important}.cs-lg-row{margin-top:10px;font-size:13px}.cs .cs-st.warn,.cs .cs-st.wait{color:#E0A030}';document.head.appendChild(st)})();
