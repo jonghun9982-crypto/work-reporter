@@ -53,7 +53,8 @@ function sync(){build();
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('#tabs button[data-v=data],[data-go=data]');if(t&&D.classList.contains('st-sub')&&!e.target.closest('#data'))back()},true);
 var goFix0=null;
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-act=gofix]')){if(D.classList.contains('st-sub'))back();window.__stWantFix=true;setTimeout(sync,80)}},true);
-var obs=new MutationObserver(function(){if(D.classList.contains('on')&&!home)sync()});obs.observe(D,{attributes:true,attributeFilter:['class']});
+var obs=new MutationObserver(function(){if(D.classList.contains('on'))sync()});   // v30: 열 때마다 목록 새로 그림 (머리 버튼으로 바꾼 화면 모드 값 반영)
+obs.observe(D,{attributes:true,attributeFilter:['class']});
 if(D.classList.contains('on'))sync();
 window.WRSettings={open:openRow,back:back,sync:sync,build:build};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();

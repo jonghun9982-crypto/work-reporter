@@ -112,19 +112,19 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" href="splash/launch-1024x1366@2x-portrait-light.png">
 <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="splash/launch-1024x1366@2x-landscape-dark.png">
 <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape) and (prefers-color-scheme: light)" href="splash/launch-1024x1366@2x-landscape-light.png">
-<link rel="apple-touch-icon" href="icon-180.png?v=29">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=29">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=29">
-<link rel="stylesheet" href="css/style.css?v=29">
+<link rel="apple-touch-icon" href="icon-180.png?v=30">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=30">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=30">
+<link rel="stylesheet" href="css/style.css?v=30">
 </head>
 <body>
-<div id="wrSplash" aria-hidden="true"><img src="icon-180.png?v=29" alt="" width="96" height="96"><div class="wr-spin"></div></div>
+<div id="wrSplash" aria-hidden="true"><img src="icon-180.png?v=30" alt="" width="96" height="96"><div class="wr-spin"></div></div>
 <div class="app">
 
 <!-- 프로젝트 (v13: 일간 대체) -->
 <section class="view" id="projects">
   <header><div><div class="brand">WORK REPORTER</div><h1>프로젝트</h1><div class="d" id="pSub"></div></div>
-    <div class="hr"><div class="top"><button type="button" class="hbtn" id="pSampleBtn" data-sample-tog title="예시 데이터 넣기" aria-label="예시 데이터">🧪</button><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button><button type="button" class="hbtn" data-go="data" title="보완·설정" aria-label="보완·설정">⚙️</button></div></div></header>
+    <div class="hr"><div class="top"><button type="button" class="hbtn" id="pSampleBtn" data-sample-tog title="예시 데이터 넣기" aria-label="예시 데이터">🧪</button><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button></div></div></header>
   <form class="card" id="addForm" autocomplete="off" novalidate>
     <div class="add"><input id="addText" placeholder="어떤 업무를 해볼까요?" maxlength="200" enterkeyhint="done"><button class="btn" type="submit">추가</button></div>
     <div class="addbar"><button type="button" class="cattog" id="catTog" aria-expanded="false"><span>분류</span> <b id="catCur"></b> <em id="catTogTx">펼치기 ▾</em></button><span class="addhint">추가한 시각부터 0%로 시작</span></div>
@@ -142,7 +142,7 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 <!-- 주간 -->
 <section class="view" id="weekly">
   <header><div><div class="brand">WORK REPORTER</div><h1 id="wTitle">이번 주</h1><div class="d" id="wSub"></div></div>
-    <div class="hr"><div class="top"><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button><button type="button" class="hbtn" data-go="data" title="보완·설정" aria-label="보완·설정">⚙️</button></div><div class="nav"><button id="wPrev" aria-label="이전 주">‹ 이전</button><i>·</i><button id="wNext" aria-label="다음 주">다음 ›</button></div></div></header>
+    <div class="hr"><div class="top"><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button></div><div class="nav"><button id="wPrev" aria-label="이전 주">‹ 이전</button><i>·</i><button id="wNext" aria-label="다음 주">다음 ›</button></div></div></header>
   <!-- v13: 상단 6칸 통계는 보류(숨김). 다시 보이려면 hidden만 빼면 돼요 -->
   <div class="kpis" id="wKpis" hidden></div><div class="kpis k2" id="wKpis2" hidden></div>
   <div class="card"><div class="ct">주간 달성률 <span>위임도 완료로 계산</span></div><div class="ring"><div id="wRing"></div><div><div class="big" id="wBig"></div><div class="kv" id="wKv"></div></div></div>
@@ -156,7 +156,7 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 <!-- 월간 -->
 <section class="view" id="monthly">
   <header><div><div class="brand">WORK REPORTER</div><h1 id="mTitle"></h1><div class="d" id="mSub"></div></div>
-    <div class="hr"><div class="top"><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button><button type="button" class="hbtn" data-go="data" title="보완·설정" aria-label="보완·설정">⚙️</button></div><div class="nav"><button id="mPrev" aria-label="이전 달">‹ 이전</button><i>·</i><button id="mNext" aria-label="다음 달">다음 ›</button></div></div></header>
+    <div class="hr"><div class="top"><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button></div><div class="nav"><button id="mPrev" aria-label="이전 달">‹ 이전</button><i>·</i><button id="mNext" aria-label="다음 달">다음 ›</button></div></div></header>
   <div class="card" id="mCalCard"><div class="ct">날짜별 처리율 <span>그날 손댄 업무 중 끝낸 비율</span></div><div class="cal" id="mCal"></div>
     <div class="leg" style="margin-top:8px" id="mHeatLeg"></div></div>
   <div class="card" id="mProjCard"><div class="ct">프로젝트별 월 최종 소요 시간 <span id="mProjSum"></span></div>
@@ -169,10 +169,10 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 <!-- 평균 소요 (v13) -->
 <section class="view" id="avg">
   <header><div><div class="brand">WORK REPORTER</div><h1>평균 소요</h1><div class="d">비슷한 이름도 함께 골라 한 프로젝트로 계산</div></div>
-    <div class="hr"><div class="top"><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button><button type="button" class="hbtn" data-go="data" title="보완·설정" aria-label="보완·설정">⚙️</button></div></div></header>
+    <div class="hr"><div class="top"><button type="button" class="hbtn" data-thm title="화이트 모드로 전환" aria-label="화면 모드 바꾸기">☀️</button><button type="button" class="hbtn" data-font-btn title="앱 폰트 바꾸기" aria-label="앱 폰트 바꾸기" aria-expanded="false">🔤</button></div></div></header>
   <div class="card hero" id="aHero"></div>
   <div class="card"><div class="ct">프로젝트 찾기 <span id="aCount"></span></div>
-    <input type="search" id="aQ" class="sin" placeholder="이름으로 찾기 (예: TIPS 정산)" autocomplete="off" enterkeyhint="search">
+    <input type="search" id="aQ" class="sin" placeholder="이름으로 찾기 (예: 월간 보고서)" autocomplete="off" enterkeyhint="search">
     <div class="abar"><button type="button" class="mini" id="aAll">검색 결과 모두 선택</button><button type="button" class="mini" id="aNone">선택 해제</button></div>
     <div id="aSug"></div>
     <div id="aList"></div></div>
@@ -225,7 +225,7 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 </section>
 </div>
 
-<nav class="tabs t5" id="tabs"><button data-v="projects">프로젝트</button><button data-v="weekly">주간</button><button data-v="monthly">월간</button><button data-v="avg">평균 소요</button><button data-v="data">보완·설정</button></nav>
+<nav class="tabs t4" id="tabs"><button data-v="projects">프로젝트</button><button data-v="weekly">주간</button><button data-v="monthly">월간</button><button data-v="avg">평균 소요</button></nav>
 
 <div class="sheet-bg" id="sheetBg" hidden>
   <form class="sheet" id="edForm" autocomplete="off" novalidate>
@@ -255,15 +255,15 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 <div class="fpop" id="fontPop" role="menu" aria-label="앱 폰트 선택" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <script src="js/ga.js?v=17"></script>
-<script src="js/store.js?v=29"></script>
+<script src="js/store.js?v=30"></script>
 <script src="js/anim.js?v=17"></script>
 <script src="js/docx.js?v=17"></script>
 <script src="js/report.js?v=17"></script>
-<script src="js/app.js?v=29"></script>
-<script src="js/cloudsync.js?v=29"></script>
-<script src="js/drawer.js?v=29"></script>
-<script src="js/wr-cloud.js?v=29"></script>
-<script src="js/gate.js?v=29"></script>
-<script src="js/settings.js?v=29"></script>
+<script src="js/app.js?v=30"></script>
+<script src="js/cloudsync.js?v=30"></script>
+<script src="js/drawer.js?v=30"></script>
+<script src="js/wr-cloud.js?v=30"></script>
+<script src="js/gate.js?v=30"></script>
+<script src="js/settings.js?v=30"></script>
 </body>
 </html>

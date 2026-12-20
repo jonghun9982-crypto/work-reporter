@@ -8,7 +8,7 @@ var PAL={
   STC:{'완료':'#3FC8C4','위임':'#2E8F9A','진행 중':'#5AD1C8','보류':'#F2B53A','진행 전':'#47506A'},
   CC:{'경영업무 지원':'#4C7BE0','중기부과제':'#5AD1C8','산자부과제':'#7A8CFF','공통':'#FF8FB1','사무업무 지원':'#B9C2D3','학습·회의·기타':'#5B6478'},
   HEAT:['#1A2540','#23406E','#2A6A93','#3FC8C4'],HTX:['#E8ECF4','#E8ECF4','#E8ECF4','#0E121B'],HTXF:'#E8ECF4',META:'#0D1428'},
- light:{AC:'#207E8C',TRACK:'#E3E7EE',RTX:'#141A24',TEAL:'#0B7A70',SUB:'#5B6578',EMPTY:'#A9B0BC',AMB:'#9A5B00',
+ light:{AC:'#207E8C',TRACK:'#E3E7EE',RTX:'#141A24',TEAL:'#0B7A70',SUB:'#414C60',EMPTY:'#56627A',AMB:'#9A5B00',
   STC:{'완료':'#207E8C','위임':'#6BB6BC','진행 중':'#22B3A5','보류':'#F0A92A','진행 전':'#9AA3B2'},
   CC:{'경영업무 지원':'#3D5BB5','중기부과제':'#1FA595','산자부과제':'#5B6CF0','공통':'#EE6A96','사무업무 지원':'#9AA3B2','학습·회의·기타':'#4A5468'},
   HEAT:['#E6EAF0','#C9D8F0','#8FB4D8','#3E9AA6'],HTX:['#5B6578','#141A24','#141A24','#FFFFFF'],HTXF:'#5B6578',META:'#EEF3FA'}};
@@ -50,6 +50,7 @@ function show(v){
   closeFontPop();if(VIEWS.indexOf(v)<0)v='projects';st.view=v;Anim.reset(v);
   VIEWS.forEach(function(k){$(k).classList.toggle('on',k===v)});
   [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
+  document.body.classList.toggle('wr-on-data',v==='data');   // v30: 설정 화면에서는 ☰ 줄을 숨김
   window.scrollTo(0,0);render();
 }
 function render(){({projects:rProj,weekly:rWeek,monthly:rMonth,avg:rAvg,data:rData})[st.view]()}

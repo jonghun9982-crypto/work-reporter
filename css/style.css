@@ -466,3 +466,26 @@ html[data-theme=light] .st-danger{color:#D23B3B}
 .wr-sbar .wr-sb-s{flex:none;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid rgba(95,214,210,.55);background:rgba(95,214,210,.12);color:var(--txt);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .wr-sbar .wr-sb-b{padding:0 11px}
 .wr-empty-cat .wr-empty-sample{margin-left:8px;background:transparent;border:1px solid rgba(95,214,210,.55);color:var(--txt)}
+
+/* ===== v30 UI 다듬기 ===== */
+/* 화이트 모드: 보조·흐린 글자를 진하게 (작은 글씨도 또렷하게) */
+html[data-theme=light]{--sub:#414C60;--dim:#4C576B;--tabOff:#46526A}
+html[data-theme=light] .cs-line{color:#414C60}
+/* 화이트 모드: 고른 버튼(알약)은 진한 그라데이션 위 흰 글씨 — 예전엔 html[data-theme=light] .seg b 규칙이 덮어써서 어두운 글씨가 됐음 */
+html[data-theme=light] .seg b.on,html[data-theme=light] .pq .q.on{color:#fff}
+/* 아래 고정 탭 + 동기화 표시줄에 마지막 버튼이 가리지 않게 아래 여백 늘림 */
+.app{padding-bottom:calc(136px + env(safe-area-inset-bottom))}
+.cs-line{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+/* 동기화 표시줄 뒤를 아래 탭과 이어지는 띠로 채워, 스크롤되는 글·버튼이 표시줄 밑으로 비쳐 겹쳐 보이지 않게 */
+.cs-line{padding:4px 8px 4px!important;background:#0A1019}
+.cs-line::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:12px;background:linear-gradient(180deg,rgba(10,16,25,0),#0A1019)}
+html[data-theme=light] .cs-line{background:#F4F7FB}
+html[data-theme=light] .cs-line::before{background:linear-gradient(180deg,rgba(244,247,251,0),#F4F7FB)}
+.cs-line::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:#0A1019}
+html[data-theme=light] .cs-line::after{background:#F4F7FB}
+/* 설정 화면: ☰ 줄은 숨기고 설정의 ✕/‹ 만 남겨 겹치지 않게 */
+body.wr-on-data .ad-top{display:none}
+/* ☰ 서랍의 설정 줄: 크고 눈에 띄게 */
+.ad-it.ad-set{min-height:52px;margin:2px 0 6px;background:linear-gradient(135deg,rgba(43,63,134,.34),rgba(30,111,120,.26));border:1px solid rgba(95,214,210,.28);font-size:16px;font-weight:700}
+html[data-theme=light] .ad-it.ad-set{background:linear-gradient(135deg,rgba(61,91,181,.12),rgba(35,147,155,.10));border-color:rgba(32,126,140,.28)}
+.ad-it.ad-set:after{content:"›";margin-left:auto;color:var(--sub);font-size:20px;font-weight:500}

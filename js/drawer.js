@@ -88,7 +88,7 @@ function render(){if(!dr)return;var a=auth(),li=lineInfo();
  var h='<div class="ad-hd">'+(O.icon?'<img src="'+esc(O.icon)+'" alt="">':'')+'<b>'+esc(O.appName||document.title)+'</b>'
   +'<button type="button" class="ad-x" aria-label="메뉴 닫기">'+X+'</button></div>'
   +'<nav class="ad-list">'
-  +(O.settings?'<button type="button" class="ad-it" data-ad="settings"><i>⚙️</i>설정</button>':'')
+  +(O.settings?'<button type="button" class="ad-it ad-set" data-ad="settings"><i>⚙️</i>설정</button>':'')
   +(a.user?'<button type="button" class="ad-it" data-ad="panel"><i>☁️</i>백업 · 동기화</button>':'')
   +(a.user&&li?'<div class="ad-sync'+(li.c?' '+li.c:'')+'">'+esc(li.t)+'</div>':'')
   +'</nav><div class="ad-ft">';
