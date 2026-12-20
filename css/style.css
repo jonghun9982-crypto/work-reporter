@@ -619,3 +619,61 @@ html:not([data-theme=light]) #data .st-danger{background:#171D29}
  #avg.view.on>#aHero+div.card{grid-column:2}
 }
 
+
+/* ===== v32: ☰ → 왼쪽 설정 서랍 (로그인 전·후 동일) ===== */
+.wr-set-bg{position:fixed;inset:0;z-index:11990;background:rgba(4,8,18,.42);opacity:0;transition:opacity .25s ease}
+.wr-set-bg.on{opacity:1}
+.wr-set-bg[hidden]{display:none}
+#data.wr-sheet.st-drawer{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;right:auto;width:min(88vw,380px);z-index:12000;
+ padding:0;overflow:hidden;background:#F5F6F8;opacity:1;transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+ box-shadow:14px 0 40px rgba(0,0,0,.28);border-radius:0 18px 18px 0}
+#data.wr-sheet.st-drawer.wr-in{transform:none}
+html:not([data-theme=light]) #data.wr-sheet.st-drawer{background:#0E121B}
+body.wr-settings-open{overflow:hidden}
+body.wr-settings-open .cs-line{visibility:visible}
+#data.st-drawer .st-banner{flex:none;position:relative;display:flex;align-items:center;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 56px 18px 18px;color:#fff;
+ background:radial-gradient(120% 140% at 0% 0%,rgba(198,244,50,.28) 0%,rgba(198,244,50,0) 55%),linear-gradient(135deg,#1B2550 0%,#2B3F86 48%,#1E6F78 100%)}
+html[data-theme=light] #data.st-drawer .st-banner{background:radial-gradient(120% 140% at 0% 0%,rgba(198,244,50,.45) 0%,rgba(198,244,50,0) 55%),linear-gradient(135deg,#2A3A7A 0%,#3D57B5 50%,#2A8C93 100%)}
+#data.st-drawer .st-banner img{width:40px;height:40px;border-radius:11px;display:block;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#data.st-drawer .st-banner b{font-size:18px;font-weight:800;letter-spacing:-.01em}
+#data.st-drawer .st-bx{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#data.st-drawer .st-bx svg{width:22px;height:22px}
+#data.st-drawer .st-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 14px 16px}
+#data.wr-sheet.st-drawer .st-home,#data.wr-sheet.st-drawer .st-subbar,#data.wr-sheet.st-drawer .st-body>.card,#data.wr-sheet.st-drawer .st-body>#cloudMount{max-width:none;margin-left:0;margin-right:0}
+#data.st-drawer .st-stick{margin:0 -14px;padding:10px 14px 6px;top:0}
+#data.st-drawer .st-search{margin:0;min-height:42px}
+#data.st-drawer .st-label{margin:16px 8px 6px;font-size:13px}
+#data.st-drawer .st-group{border-radius:16px}
+#data.st-drawer .st-row{min-height:50px;padding:0 12px;gap:12px;font-size:15px}
+#data.st-drawer .st-row+.st-row:before{left:46px}
+#data.st-drawer .st-row small{font-size:13.5px}
+#data.st-drawer .st-danger{margin-top:18px;min-height:48px;border-radius:16px;font-size:15px}
+#data.st-drawer .st-subbar{margin:0 -14px 4px;padding:8px 8px;top:0}
+#data.st-drawer .st-subbar b{font-size:16px}
+#data.st-drawer .st-back{font-size:15px;min-width:68px}
+#data.st-drawer .st-subbar .st-sp{width:68px}
+#data.st-drawer .st-body>.card{padding:12px;border-radius:16px}
+#data.st-drawer .st-body .card .ct{flex-wrap:wrap}
+/* 아래 고정: 로그인 / 계정 */
+#data.st-drawer .st-foot{flex:none;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#F5F6F8}
+html:not([data-theme=light]) #data.st-drawer .st-foot{background:#0E121B}
+#data.st-drawer .st-foot .st-glogin{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:0;background:linear-gradient(135deg,#3457B8 0%,#227F9C 55%,#1E9A98 100%);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(30,111,120,.28)}
+#data.st-drawer .st-foot .st-glogin svg{background:#fff;border-radius:50%;padding:2px;width:22px;height:22px;box-sizing:border-box}
+#data.st-drawer .st-fnote{margin:8px 2px 0;font-size:12px;line-height:1.5;color:var(--sub);text-align:center}
+#data.st-drawer .st-facct{display:flex;align-items:center;gap:10px}
+#data.st-drawer .st-fmain{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:4px;border:0;border-radius:12px;background:transparent;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+#data.st-drawer .st-foot .st-av{width:42px;height:42px;font-size:17px}
+#data.st-drawer .st-foot .st-an b{font-size:14.5px}
+#data.st-drawer .st-foot .st-an small{font-size:12px}
+#data.st-drawer .st-foot .st-an em{font-size:12px}
+#data.st-drawer .st-fout{flex:none;min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#D23B3B;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+html:not([data-theme=light]) #data.st-drawer .st-fout{color:#FF7B7B}
+@media (min-width:720px){#data.wr-sheet.st-drawer{width:370px;padding-left:0;padding-right:0}}
+@media (prefers-reduced-motion:reduce){#data.wr-sheet.st-drawer,.wr-set-bg{transition:none}}
+
+/* v32: 서랍 안 스크롤 영역으로 옮긴 하위 화면 카드 — 고른 카드만 보이게 */
+#data.st-drawer.st-on .st-body>header,#data.st-drawer.st-on .st-body>#xKpis{display:none}
+#data.st-drawer.st-on .st-body>.card,#data.st-drawer.st-on .st-body>#cloudMount{display:none}
+#data.st-drawer.st-on.st-sub .st-body>.card.st-show,#data.st-drawer.st-on.st-sub .st-body>#cloudMount.st-show{display:block}
+#data.st-drawer.st-on.st-sub .st-body>#cloudMount.st-show #cloudSync{display:block!important}
+#data.st-drawer.st-on.st-sub .st-body>.card.st-show>.ct .ftog{display:none}

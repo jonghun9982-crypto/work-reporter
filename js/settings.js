@@ -1,4 +1,4 @@
-/* Work Reporter v31 시안 — ☰ 를 누르면 바로 열리는 Grok 설정 화면 (전체 화면 덮개)
+/* Work Reporter v32 시안 — ☰ 를 누르면 왼쪽에서 나오는 설정 서랍 (로그인 전·후 동일)
    - ☰ → 설정 목록이 바로 열리고, 아래 탭 바는 덮개에 가려져요. ✕ 를 누르면 보던 탭으로 돌아가요.
    - 묶음 목록 + 단색 선 아이콘 + 설정 검색 + 맨 위 계정 카드. 하위 화면은 같은 덮개 안에서 < 설정 으로 돌아가요.
    저장 데이터는 건드리지 않아요. */
@@ -24,6 +24,7 @@ var IC={
  x:S('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
  back:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>'
 };
+var GLOGO='<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 var GROUPS=[
  {label:'계정',rows:[{cloud:1,icon:'sync',label:'백업 · 동기화',kw:'클라우드 백업 로그인 동기화 계정 로그아웃'}]},
  {label:'보완',rows:[{fold:'fix',icon:'tool',label:'과거 업무일지 보완'}]},
@@ -34,7 +35,7 @@ var GROUPS=[
 function themeName(){var m='dark';try{m=localStorage.getItem('workreporter.theme')||'dark'}catch(e){}return {dark:'다크',light:'화이트',auto:'자동'}[m]||'다크'}
 function fontName(){var k='system';try{k=localStorage.getItem('workreporter.font')||'system'}catch(e){}var f=(window.WRFONTS||[]).filter(function(x){return x.k===k})[0];return f?f.n:'기본 고딕'}
 var esc=function(x){return String(x==null?'':x).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]})};
-var home=null,sub=null,cur=null,q='',opened=false,prevView='projects',acctKey='';
+var home=null,sub=null,body=null,foot=null,bgEl=null,ban=null,footKey='',cur=null,q='',opened=false,prevView='projects',acctKey='';
 function CS(){return window.CloudSync}
 function auth(){var C=CS();var a=C&&C.authState?C.authState():{user:false};var p=C&&C.profile?C.profile():null;return {user:!!a.user,p:p||{}}}
 function lineText(){var ln=document.getElementById('csLine');if(!ln||ln.hidden)return {t:'',c:''};return {t:ln.textContent.trim(),c:/\bwarn\b/.test(ln.className)?'warn':/\bwait\b/.test(ln.className)?'wait':''}}
@@ -46,37 +47,39 @@ function build(){if(home)return;
  sub=document.createElement('div');sub.id='stSub';sub.className='st-subbar';sub.hidden=true;
  sub.innerHTML='<button type="button" class="st-back" data-st="back" aria-label="설정으로 돌아가기">'+IC.back+'<span>설정</span></button><b id="stSubT"></b><span class="st-sp"></span>';
  var hd=D.querySelector('header');
- D.insertBefore(sub,hd);D.insertBefore(home,hd);
- D.classList.add('st-on');
- home.innerHTML='<div class="st-stick"><div class="st-head"><button type="button" class="st-round" data-st="close" aria-label="설정 닫기">'+IC.x+'</button><b>설정</b><span class="st-sp"></span></div>'
-  +'<div class="st-search">'+IC.search+'<input type="text" id="stQ" placeholder="설정 검색" autocomplete="off" enterkeyhint="search" aria-label="설정 검색"><button type="button" class="st-clear" id="stClear" aria-label="검색어 지우기" hidden>'+IC.x+'</button></div></div>'
-  +'<div id="stAcct"></div>'
+ bgEl=document.createElement('div');bgEl.id='wrSetBg';bgEl.className='wr-set-bg';bgEl.hidden=true;bgEl.onclick=close;
+ document.body.appendChild(bgEl);
+ ban=document.createElement('div');ban.className='st-banner';
+ ban.innerHTML='<img src="icon-180.png?v=32" alt="" width="40" height="40"><b>Work Reporter</b><button type="button" class="st-bx" data-st="close" aria-label="설정 닫기">'+IC.x+'</button>';
+ ban.querySelector('.st-bx').onclick=close;
+ body=document.createElement('div');body.className='st-body';body.id='stBody';
+ foot=document.createElement('div');foot.className='st-foot';foot.id='stFoot';
+ D.insertBefore(ban,hd);D.insertBefore(body,hd);D.insertBefore(foot,hd);
+ body.appendChild(sub);body.appendChild(home);
+ [].forEach.call([].slice.call(D.children),function(c){if(c!==ban&&c!==body&&c!==foot)body.appendChild(c)});
+ D.classList.add('st-on','st-drawer');
+ home.innerHTML='<div class="st-stick"><div class="st-search">'+IC.search+'<input type="text" id="stQ" placeholder="설정 검색" autocomplete="off" enterkeyhint="search" aria-label="설정 검색"><button type="button" class="st-clear" id="stClear" aria-label="검색어 지우기" hidden>'+IC.x+'</button></div></div>'
   +'<div id="stGroups"></div>'
-  +'<button type="button" class="st-danger" data-st="del" id="stOut" hidden>로그아웃</button>'
   +'<button type="button" class="st-danger st-del" data-st="del">전체 삭제</button>';
- home.querySelector('[data-st=close]').onclick=close;
  sub.querySelector('[data-st=back]').onclick=back;
  home.querySelector('.st-del').onclick=function(){var b=document.getElementById('allDel');openRow(findRow('sample'));if(b)setTimeout(function(){b.scrollIntoView({block:'center'})},50)};
- home.querySelector('#stOut').onclick=function(){var C=CS();if(C&&C.logout){close();C.logout()}};
  var qi=home.querySelector('#stQ');
  qi.oninput=function(){q=this.value.trim().toLowerCase();home.querySelector('#stClear').hidden=!this.value;renderList()};
  home.querySelector('#stClear').onclick=function(){qi.value='';q='';this.hidden=true;renderList();qi.focus()};
  renderAcct();renderList()}
 
-function renderAcct(){if(!home)return;var box=home.querySelector('#stAcct'),a=auth(),li=lineText();
- var key=JSON.stringify([a.user,a.p,li,q]);if(key===acctKey)return;acctKey=key;
- home.querySelector('#stOut').hidden=!(a.user&&!q);home.querySelector('.st-del').hidden=!!q;
- if(q){box.innerHTML='';box.hidden=true;return}
- box.hidden=false;
+function renderAcct(){if(!foot)return;var a=auth(),li=lineText();
+ var key=JSON.stringify([a.user,a.p,li]);if(key===footKey)return;footKey=key;
  if(a.user){var nm=a.p.name||(a.p.email||'').split('@')[0]||'내 계정';
-  box.innerHTML='<button type="button" class="st-acct" data-st="acct"><span class="st-av">'+(a.p.photo?'<img src="'+esc(a.p.photo)+'" alt="" referrerpolicy="no-referrer">':esc([...nm][0].toUpperCase()))+'</span>'
-   +'<span class="st-an"><b>'+esc(nm)+'</b><small>'+esc(a.p.email||'')+'</small>'+(li.t?'<em class="'+li.c+'">'+esc(li.t)+'</em>':'')+'</span><i class="st-chev" aria-hidden="true">›</i></button>';
-  box.querySelector('.st-acct').onclick=function(){openRow(findRow('cloud'))}}
- else{box.innerHTML='<div class="st-acct guest"><span class="st-av">'+IC.person+'</span><span class="st-an"><b>로그인하지 않음</b><small>로그인하면 기록이 내 계정에 저장돼요</small></span>'
-   +'<button type="button" class="st-glogin" data-st="login">Google 로그인</button></div>';
-  box.querySelector('.st-glogin').onclick=function(){var C=CS();close();if(C&&C.login)C.login()}}}
+  foot.innerHTML='<div class="st-facct"><button type="button" class="st-fmain" data-st="acct" aria-label="백업 · 동기화 열기"><span class="st-av">'+(a.p.photo?'<img src="'+esc(a.p.photo)+'" alt="" referrerpolicy="no-referrer">':esc([...nm][0].toUpperCase()))+'</span>'
+   +'<span class="st-an"><b>'+esc(nm)+'</b><small>'+esc(a.p.email||'')+'</small>'+(li.t?'<em class="'+li.c+'">'+esc(li.t)+'</em>':'')+'</span></button>'
+   +'<button type="button" class="st-fout" data-st="out">로그아웃</button></div>';
+  foot.querySelector('.st-fmain').onclick=function(){openRow(findRow('cloud'))};
+  foot.querySelector('.st-fout').onclick=function(){var C=CS();close();if(C&&C.logout)C.logout()}}
+ else{foot.innerHTML='<button type="button" class="st-glogin" data-st="login">'+GLOGO+'<span>Google로 로그인</span></button><p class="st-fnote">로그인하면 기록을 저장할 수 있어요.</p>';
+  foot.querySelector('.st-glogin').onclick=function(){var C=CS();close();if(C&&C.login)C.login()}}}
 
-function renderList(){var box=home.querySelector('#stGroups'),h='',any=false;
+function renderList(){var dl=home.querySelector('.st-del');if(dl)dl.hidden=!!q;var box=home.querySelector('#stGroups'),h='',any=false;
  GROUPS.forEach(function(g){var rows=g.rows.filter(function(r){if(!q)return true;var t=(r.label+' '+(r.kw||'')+' '+g.label).toLowerCase();return t.indexOf(q)>=0});
   if(!rows.length)return;any=true;
   h+='<div class="st-label">'+esc(g.label)+'</div><div class="st-group">'+rows.map(function(r){var v=r.val?r.val():'';
@@ -91,8 +94,8 @@ function openRow(r){build();if(!r)return;var c=cardOf(r);if(!c)return;cur=r;clea
  if(r.cloud){var p=document.getElementById('cloudSync');if(p)p.open=true}
  else{if(window.WR&&WR.renderData)try{WR.renderData()}catch(e){}var fb=c.querySelector('.fbody');if(fb)fb.hidden=false;var tg=c.querySelector('[data-ftog]');if(tg)tg.hidden=true}
  D.classList.add('st-sub');home.hidden=true;sub.hidden=false;document.getElementById('stSubT').textContent=r.label;
- D.scrollTop=0}
-function toList(){clearShow();cur=null;D.classList.remove('st-sub');sub.hidden=true;home.hidden=false;renderList();D.scrollTop=0}
+ body.scrollTop=0}
+function toList(){clearShow();cur=null;D.classList.remove('st-sub');sub.hidden=true;home.hidden=false;renderList();body.scrollTop=0}
 function back(){toList()}
 
 /* ---------- 덮개 열고 닫기 ---------- */
@@ -102,14 +105,15 @@ function open(fold){build();
  toList();
  var qi=home.querySelector('#stQ');qi.value='';q='';home.querySelector('#stClear').hidden=true;renderList();
  D.classList.add('on','wr-sheet');document.body.classList.add('wr-settings-open');
+ bgEl.hidden=false;requestAnimationFrame(function(){bgEl.classList.add('on')});
  requestAnimationFrame(function(){D.classList.add('wr-in')});
  if(window.WR&&WR.renderData)try{WR.renderData()}catch(e){}   // v31: 설정 하위 화면(폰트 목록 등)을 그려 둠
  if(window.__stWantFix){window.__stWantFix=false;fold='fix'}
  if(fold)openRow(findRow(fold));
  acctKey='';renderAcct()}
 function close(){if(!opened)return;opened=false;
- D.classList.remove('wr-in');document.body.classList.remove('wr-settings-open');
- setTimeout(function(){if(opened)return;D.classList.remove('on','wr-sheet');toList();
+ D.classList.remove('wr-in');document.body.classList.remove('wr-settings-open');bgEl.classList.remove('on');
+ setTimeout(function(){if(opened)return;D.classList.remove('on','wr-sheet');bgEl.hidden=true;toList();
   if(window.WR&&prevView&&WR.state&&WR.state.view!==prevView)WR.show(prevView)},220)}
 function isOpen(){return opened}
 
