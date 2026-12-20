@@ -147,6 +147,12 @@ function drawCats(){var l=S.catList();if(l.indexOf(st.addCat)<0)st.addCat=l[0];
   $('catCur').textContent=st.addCat;$('catBox').hidden=!st.catOpen;$('catTog').setAttribute('aria-expanded',String(!!st.catOpen));$('catTogTx').textContent=st.catOpen?'숨기기 ▴':'펼치기 ▾';
   seg($('addCats'),l,st.addCat,function(v){st.addCat=v;try{localStorage.setItem('workreporter.lastCat',v)}catch(e){}drawCats()});
   $('addCats').insertAdjacentHTML('beforeend','<b role="button" class="catEdit" id="catEditGo" aria-label="분류 편집">✎ 편집</b>');
+  var ec=$('wrEmptyCat');   // v28: 분류가 하나도 없으면 첫 분류 만들기 안내
+  if(!l.length){if(!ec){ec=document.createElement('div');ec.id='wrEmptyCat';ec.className='wr-empty-cat';var cb=$('catBox');cb.parentNode.insertBefore(ec,cb)}
+   ec.innerHTML='<b>아직 분류가 없어요</b><small>내 업무에 맞는 분류를 직접 만들어 보세요.<br>분류를 고르면 업무를 나눠서 볼 수 있어요.</small><button type="button" id="wrEmptyCatBtn">+ 첫 분류 만들기</button>';
+   ec.hidden=false;$('catCur').textContent='없음';
+   $('wrEmptyCatBtn').onclick=function(){if(window.WRGate&&WRGate.mode()!=='user'){WRGate.askLogin();return}catDialog('add','')}}
+  else if(ec)ec.hidden=true;
   $('catEditGo').onclick=function(){show('data');setTimeout(function(){var c=$('catCard');if(c)c.scrollIntoView({block:'start'})},30)}}
 function autosize(t){t.style.height='auto';t.style.height=Math.max(42,t.scrollHeight+2)+'px'}
 
@@ -451,6 +457,7 @@ function bind(){
   var mv=function(k){var x=new Date(+st.month.slice(0,4),+st.month.slice(5,7)-1+k,1);st.month=S.ymd(x).slice(0,7);Anim.reset('monthly');rMonth()};
   $('mPrev').onclick=function(){mv(-1)};$('mNext').onclick=function(){mv(1)};
   $('addForm').onsubmit=function(ev){ev.preventDefault();var t=$('addText').value;if(!t.trim()){$('addText').focus();return}
+    if(!st.addCat){toast('먼저 분류를 만들어 주세요');catDialog('add','');return}
     var r=S.add({title:t,cat:st.addCat,sub:$('addSub').value,start:nowDT(),due:$('addDue').value}); // v13: 등록 시각 = 시작(0%)
     if(r.error==='dup'){toast('오늘 같은 이름의 프로젝트가 이미 있어요');return}$('addText').value='';$('addDue').value='';$('addSub').value='';toast('추가했어요 · 0%부터 시작');rProj()};
   $('catTog').onclick=function(){st.catOpen=!st.catOpen;drawCats()};
@@ -495,7 +502,7 @@ function bind(){
       try{var r=S.importText(rd.result);out.textContent=f.name+': 새로 추가 '+r.added+'건'+(r.merged?' · 기존 업무에 이어 붙임 '+r.merged+'줄':'')+' · 중복 건너뜀 '+r.dup+'건'+(r.updated?' (완료로 갱신 '+r.updated+'건)':'')+(r.bad?' · 날짜/내용 없는 줄 '+r.bad+'건 제외':'')+(r.notes?' · 메모 '+r.notes+'건':'')}
       catch(e){out.textContent='가져오기 실패: '+e.message}inp.value='';rData()};rd.readAsText(f,'utf-8')};
   $('catAdd').onclick=function(){catDialog('add','')};
-  $('catReset').onclick=function(){if(!confirm('분류 버튼을 처음 6개로 되돌릴까요? 기록은 그대로예요.'))return;S.catReset();rCats();drawCats();toast('기본 분류로 되돌렸어요')};
+  $('catReset').onclick=function(){if(!confirm('분류 버튼을 모두 비울까요? 기록은 그대로예요.'))return;S.saveCats([]);rCats();drawCats();toast('분류 버튼을 비웠어요')};
   $('cdOk').onclick=catDlgOk;$('cdCancel').onclick=function(){$('catDlg').hidden=true;st.cdlg=null};
   $('catDlg').onclick=function(ev){if(ev.target===this){this.hidden=true;st.cdlg=null}};
   $('cdIn').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();catDlgOk()}};

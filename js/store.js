@@ -18,9 +18,12 @@ var PALX=['#F59E6B','#5FB7F0','#E57BD6','#9BD35A','#F2C14E','#B79CFF','#FF8A8A',
 function hashC(n){var h=0;n=String(n);for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))|0;return PALX[Math.abs(h)%PALX.length]}
 function catCfg(){var j=read(CKEY),out=[],seen={};
   if(j&&Array.isArray(j.cats))j.cats.forEach(function(c){var n=norm(c&&c.name);if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push({name:n,color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:(COLOR[n]||hashC(n))})}});
-  return out.length?out:CATS.map(function(n){return {name:n,color:COLOR[n]}})}
+  if(j&&Array.isArray(j.cats))return out;   // v28: 저장된 분류가 있으면 그대로 (빈 목록도 그대로)
+  if(MEM!==null)return CATS.map(function(n){return {name:n,color:COLOR[n]}});   // 둘러보기 샘플에서만 예시 분류
+  // v28: 처음 로그인한 빈 계정은 분류 없이 시작. 예전부터 쓰던 기록만 있고 분류 설정이 없으면 기록에 쓰인 분류를 보여 줌
+  var u=usedCats();return Object.keys(u).sort(function(a,b){var ia=CATS.indexOf(a),ib=CATS.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b)}).map(function(n){return {name:n,color:COLOR[n]||hashC(n)}})}
 function catList(){return catCfg().map(function(c){return c.name})}
-function saveCats(a){try{localStorage.setItem(CKEY,JSON.stringify({version:1,cats:a,updatedAt:new Date().toISOString()}));return true}catch(e){return false}}
+function saveCats(a){try{lsSet(CKEY,JSON.stringify({version:1,cats:a,updatedAt:new Date().toISOString()}));return true}catch(e){return false}}
 function catIdx(a,n){n=norm(n).toLowerCase();for(var i=0;i<a.length;i++)if(a[i].name.toLowerCase()===n)return i;return -1}
 function catCheck(a,n,skip){n=norm(n);if(!n)return 'empty';if(n.length>20)return 'long';var i=catIdx(a,n);if(i>=0&&i!==skip)return 'dup';return ''}
 function catAdd(n){var a=catCfg(),e=catCheck(a,n);if(e)return {error:e};n=norm(n);
@@ -29,7 +32,7 @@ function catAdd(n){var a=catCfg(),e=catCheck(a,n);if(e)return {error:e};n=norm(n
 function catRename(o,n){var a=catCfg(),i=catIdx(a,o);if(i<0)return {error:'none'};var e=catCheck(a,n,i);if(e)return {error:e};a[i].name=norm(n);saveCats(a);return {ok:true,name:a[i].name}}
 function catRemove(n){var a=catCfg(),i=catIdx(a,n);if(i<0)return {error:'none'};if(a.length<=1)return {error:'last'};a.splice(i,1);saveCats(a);return {ok:true}}
 function catMove(n,d){var a=catCfg(),i=catIdx(a,n),j=i+d;if(i<0||j<0||j>=a.length)return {error:'edge'};var t=a[i];a[i]=a[j];a[j]=t;saveCats(a);return {ok:true}}
-function catReset(){try{localStorage.removeItem(CKEY)}catch(e){}return {ok:true}}
+function catReset(){try{lsDel(CKEY)}catch(e){}return {ok:true}}
 function isActiveCat(n){return catIdx(catCfg(),n)>=0}
 // 버튼에 없는 분류(지웠거나 이름을 바꾸기 전 이름)도 기록이 있으면 그대로 보여 줌
 function usedCats(){var m={};db.items.forEach(function(it){if(it.cat)m[it.cat]=(m[it.cat]||0)+1});return m}
@@ -66,7 +69,15 @@ function hoursBetween(a,b){if(!a||!b)return 0;var A=new Date(a.replace('T',' ').
 /* ===== 저장 ===== */
 var db=fresh();
 function fresh(){return {version:3,items:[],notes:{},legacySeen:{},notesSeen:{},migratedAt:'',migratedCount:0,migratedRows:0}}
-function read(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+/* v28: 로그인 전 둘러보기 — 샘플은 메모리에만 (실제 저장 키는 읽지도 쓰지도 않음) */
+var MEM=null, MEMK=['workreporter.v3','workreporter.v1','worklog.v1','workreporter.categories'];
+function inMem(k){return MEM!==null&&MEMK.indexOf(k)>=0}
+function lsGet(k){if(inMem(k))return k in MEM?MEM[k]:null;return localStorage.getItem(k)}
+function lsSet(k,v){if(inMem(k)){MEM[k]=String(v);return}localStorage.setItem(k,v)}
+function lsDel(k){if(inMem(k)){delete MEM[k];return}localStorage.removeItem(k)}
+function memStart(){MEM={};load()}
+function memStop(){MEM=null;load()}
+function read(k){try{return JSON.parse(lsGet(k)||'null')}catch(e){return null}}
 function load(){
   var j=read(KEY);
   if(j&&Array.isArray(j.items)){db=j;['notes','legacySeen','notesSeen'].forEach(function(k){db[k]=db[k]||{}});db.items.forEach(fixItem)}
@@ -130,7 +141,7 @@ function absorb(x,r){
   if(x.sub)it.sub=x.sub;if(!isDone(it))it.until=x.date;if(x.sample)it.sample=true;if(x.lid)it.legacyId=x.lid;if(x.order)it.order=x.order;
   db.items.push(it);r.added++;return it;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}}
+function save(){try{lsSet(KEY,JSON.stringify(db));return true}catch(e){return false}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
 function ikey(it){return dOf(it.start)+'|'+norm(it.title).toLowerCase()+'|'+it.cat}
@@ -440,6 +451,6 @@ g.Store={RATE_MODE:RATE_MODE,KEY:KEY,KEY1:KEY1,CATS:CATS,SHORT:SHORT,COLOR:COLOR
   pad:pad,ymd:ymd,parse:parse,addDays:addDays,monday:monday,today:today,nowHM:nowHM,isWeekend:isWeekend,nextWorkday:nextWorkday,normDT:normDT,dOf:dOf,hoursBetween:hoursBetween,
   load:load,save:save,migrate:migrate,data:function(){return db},items:items,get:get,active:active,at:at,touched:touched,startD:startD,endD:endD,spentH:spentH,stats:stats,touchDays:touchDays,
   add:add,update:update,bump:bump,toggle:toggle,resume:resume,remove:remove,note:note,
-  rate:rate,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,removeSample:removeSample,clearAll:clearAll,
-  mapCat:mapCat,mapStatus:mapStatus,DEF_H:DEF_H,isLegacy:isLegacy,suspectInfo:suspectInfo,suspects:suspects,discardSuspect:discardSuspect,continueSuspect:continueSuspect,isDiscarded:isDiscarded,liveItems:liveItems,groupOf:groupOf,suspectIds:suspectIds,isJoined:isJoined,autoFix:autoFix,resolveSuspect:resolveSuspect,keepSuspect:keepSuspect,unresolve:unresolve,fixSummary:fixSummary,resolvedList:resolvedList,setAutoFix:setAutoFix,renameMany:renameMany,durH:durH,tkey:tkey,histDays:histDays,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
+  rate:rate,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,memStart:memStart,memStop:memStop,inMem:function(){return MEM!==null},removeSample:removeSample,clearAll:clearAll,
+  mapCat:mapCat,mapStatus:mapStatus,DEF_H:DEF_H,isLegacy:isLegacy,suspectInfo:suspectInfo,suspects:suspects,discardSuspect:discardSuspect,continueSuspect:continueSuspect,isDiscarded:isDiscarded,liveItems:liveItems,groupOf:groupOf,suspectIds:suspectIds,isJoined:isJoined,autoFix:autoFix,resolveSuspect:resolveSuspect,keepSuspect:keepSuspect,unresolve:unresolve,fixSummary:fixSummary,resolvedList:resolvedList,setAutoFix:setAutoFix,renameMany:renameMany,durH:durH,tkey:tkey,histDays:histDays,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,saveCats:saveCats,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
 })(window);

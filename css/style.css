@@ -453,3 +453,10 @@ html[data-theme=light] .st-danger{color:#D23B3B}
 .cs-start .ss-skip{border-color:rgba(255,255,255,.35)!important;color:#fff!important}
 .cs-start .ss-lead,.cs-start .ss-note{color:#C9D4EA!important}
 .cs-start li i{background:#3FC8C4!important;color:#06121A!important}
+/* v28: 로그인 후에만 저장 · 클라우드 단일 원본 */
+#pSampleBtn,[data-sample-tog],#sampleAdd{display:none!important}
+.wr-sbar.wr-lockbar{background:rgba(224,160,48,.10);border-color:rgba(224,160,48,.45)}
+.wr-empty-cat{margin:10px 0 4px;padding:16px 14px;border-radius:14px;text-align:center;border:1px dashed rgba(95,214,210,.45);background:linear-gradient(135deg,rgba(43,63,134,.25),rgba(30,111,120,.22))}
+.wr-empty-cat b{display:block;font-size:15px;margin-bottom:4px}
+.wr-empty-cat small{display:block;color:var(--sub);font-size:12.5px;line-height:1.5;margin-bottom:10px}
+.wr-empty-cat button{min-height:40px;padding:0 16px;border-radius:12px;border:0;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,#2B3F86,#1E6F78);cursor:pointer}

@@ -45,7 +45,7 @@ function load(){if(loading)return loading;
   db=Fs.getFirestore(app);
   Au.getRedirectResult(auth).catch(function(e){err=e.code||String(e);render()});
   Au.onAuthStateChanged(auth,function(u){if(mock)return;var was=user;user=u;ready=true;authKnown=true;signing=false;
-   if(u){err='';ls.set(K('on'),'1');if(!was||was.uid!==u.uid)listen()}else{stop()}render()});
+   if(u){err='';ls.set(K('on'),'1');if(!was||was.uid!==u.uid){if(O.cloudFirst)cfLogin();else listen()}}else{stop();cfOff=false}render()});
  }).catch(function(e){loading=null;err='not-loaded';ready=true;render()});
  return loading}
 function stop(){if(unsub){unsub();unsub=null}cloud=null;count=0}
@@ -58,21 +58,63 @@ function login(){err='';if(!F){if(!online){err='auth/network-request-failed';ren
  pr.then(function(){signing=false;render()}).catch(function(e){var c=e.code||String(e);
   if(c==='auth/operation-not-supported-in-environment'||c==='auth/popup-blocked'){F.au.signInWithRedirect(auth,p).catch(function(e2){signing=false;err=e2.code||String(e2);render()});return}
   signing=false;if(!/popup-closed|cancelled-popup/.test(c))err=c;render()})}
-function logout(opt){var ask=!(opt&&opt.confirm===false);   // v24: 메뉴 서랍에서 이미 확인했으면 다시 묻지 않음
+function wipeLocal(){if(O.cloudFirst&&O.wipeLocal){try{O.wipeLocal()}catch(e){}}ls.del(CK);ls.del(K('base'));ls.del(K('on'));ls.del(K('last'));ls.del(K('skip'));syncedOnce=false;cfOff=false;pendN=0}
+async function logout(opt){var ask=!(opt&&opt.confirm===false);
  if(!ask){}else if(O.loginToRecord){if(!confirm('로그아웃할까요?\n기록은 계정에 안전하게 보관되고, 로그아웃하면 로그인 화면부터 다시 시작해요.'))return}else if(!confirm('로그아웃할까요?\n로그아웃해도 이 기기의 기록은 지워지지 않아요.'))return;
  if(mock){mock=false;if(O.loginToRecord)ls.del(K('skip'));render();return}
- stop();ls.del(K('base'));ls.del(K('on'));ls.del(K('last'));ls.set(K('skip'),'1');syncedOnce=false;if(O.loginToRecord)ls.del(K('skip'));
+ if(O.cloudFirst&&user){   // v28: 올리기 전에 남은 기록을 먼저 올리고, 못 올리면 물어봄
+  if(online&&!cfOff){try{await sync()}catch(e){}}
+  var n=0;try{n=await pendingCount()}catch(e){}
+  if((!online||err||n>0||cfOff)&&!confirm('아직 클라우드에 올리지 못한 기록이 있을 수 있어요.\n지금 로그아웃하면 올리지 못한 기록은 이 기기에서 지워져요.\n\n그래도 로그아웃할까요?'))return;
+  stop();wipeLocal()}
+ else{stop();ls.del(K('base'));ls.del(K('on'));ls.del(K('last'));ls.set(K('skip'),'1');syncedOnce=false;if(O.loginToRecord)ls.del(K('skip'))}
  F.au.signOut(auth).catch(function(e){err=e.code||String(e)}).then(render)}
 
 /* ---------- 동기화 ---------- */
+/* ---------- v28: 클라우드가 단일 원본 (cloudFirst) ----------
+   - 로그인하면 이 기기 사본이 이 계정 것인지(cache.uid) 확인. 아니면 클라우드를 먼저 내려받아 사본을 바꾸고 cache.uid를 적음
+   - 그 전에 기기에 남아 있던 예전 기록은 O.stashLegacy로 따로 보관만 하고 클라우드에 합치지 않음
+   - 클라우드를 못 받으면(오프라인 등) 편집을 막고 '연결 후 불러올게요' 표시 */
+var reT=0,CK='workreporter.cache.uid',cfOff=false,cfBusy=false,cfWait=false,cfT=0;
+function cfCached(){return !!(user&&ls.get(CK)===user.uid)}
+function cfLocked(){return !!(O&&O.cloudFirst&&user&&!cfCached())}
+function withTimeout(p,ms){return new Promise(function(res,rej){var t=setTimeout(function(){rej(new Error('unavailable'))},ms);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
+async function cfLogin(){stop();cloud=null;
+ if(cfCached()){cfOff=false;listen();return}
+ await cfAdopt(false)}
+async function cfAdopt(force){if(!user||!F||cfBusy)return;cfBusy=true;cfOff=true;busy=true;render();
+ var uid=user.uid;
+ try{
+  if(!online)throw new Error('unavailable');
+  var snap=await withTimeout(F.fs.getDocsFromServer?F.fs.getDocsFromServer(col()):F.fs.getDocs(col()),15000);
+  if(!user||user.uid!==uid)return;
+  var C=new Map();snap.forEach(function(d){var v=d.data();if(v&&typeof v.k==='string'&&typeof v.d==='string')C.set(v.k,v.d)});
+  if(!force&&ls.get(CK)!==uid&&O.stashLegacy){try{await O.stashLegacy(uid)}catch(e){}}
+  var obj=new Map();C.forEach(function(v,k){var pv;try{pv=JSON.parse(v)}catch(e){pv=v}obj.set(k,pv)});
+  applying=true;try{await O.write(obj,{fromCloud:true,replace:true})}finally{applying=false}
+  ls.set(CK,uid);baseSet(C);cloud=C;count=C.size;cfOff=false;err='';lastOk=true;syncedOnce=true;ls.set(K('last'),new Date().toISOString());
+  cfBusy=false;busy=false;listen();render();if(O.onReady)O.onReady();return;
+ }catch(e){err=(e&&(e.code||e.message))||String(e);cfOff=true}
+ finally{cfBusy=false;busy=false}
+ render();if(O.onReady)O.onReady();
+ clearTimeout(cfT);cfT=setTimeout(function(){if(user&&cfOff)cfAdopt(force)},8000)}
+async function cfRedownload(){if(!user)return;
+ if(!confirm('클라우드에 있는 기록으로 이 기기의 내용을 바꿀까요?\n\n이 기기에서 아직 올리지 못한 변경이 있으면 사라져요.'))return;
+ ls.del(K('base'));await cfAdopt(true)}
+async function pendingCount(){if(!user||mock)return 0;var Lr=await O.read(),B=baseGet(),n=0,seen={};
+ Lr.forEach(function(v,k){seen[k]=1;var sv=typeof v==='string'?v:JSON.stringify(v);if(!cloud||cloud.get(k)!==sv)n++});
+ if(cloud&&B)B.forEach(function(_,k){if(!seen[k]&&cloud.has(k))n++});return n}
+
 function listen(){stop();var first=true;
  unsub=F.fs.onSnapshot(col(),function(s){var m=new Map();s.forEach(function(d){var v=d.data();if(v&&typeof v.k==='string'&&typeof v.d==='string')m.set(v.k,v.d)});
   var remote=!first&&s.docChanges().some(function(c){return !c.doc.metadata.hasPendingWrites});
-  cloud=m;count=m.size;if(first){first=false;if(s.metadata&&s.metadata.fromCache&&navigator.onLine===false)pullWait=true;if(!held)sync()}else if(remote&&!running)schedule(400);pendSoon();render()},
- function(e){err=e.code||String(e);render()})}
+  cloud=m;count=m.size;if(O.cloudFirst&&cfOff){return}
+  if(first){first=false;if(s.metadata&&s.metadata.fromCache&&navigator.onLine===false)pullWait=true;if(!held)sync()}else if(remote&&!running)schedule(400);pendSoon();render()},
+ function(e){err=e.code||String(e);cloud=null;render();if(O.cloudFirst){clearTimeout(reT);reT=setTimeout(function(){if(user&&!cloud&&!cfOff)listen()},5000)}})}   // v28: 연결이 끊겨 받기 구독이 끊기면 다시 구독
 function schedule(ms){clearTimeout(timer);timer=setTimeout(function(){sync()},ms==null?1200:ms)}
 function sameMap(a,b){if(a.size!==b.size)return false;var ok=true;a.forEach(function(v,k){if(ok&&b.get(k)!==v)ok=false});return ok}
-async function sync(opt){opt=opt||{};if(!user||!cloud||mock||held)return;   // v23: 로그인 후 옮기기 확인 전에는 맞추지 않음
+async function sync(opt){opt=opt||{};if(!user||!cloud||mock||held)return;
+ if(O.cloudFirst&&(cfOff||!cfCached()))return;   // v28: 클라우드를 받기 전에는 올리지 않음   // v23: 로그인 후 옮기기 확인 전에는 맞추지 않음
 if(running){again=true;return}
  var defer=!!(O.canApply&&!O.canApply());   // v21: 입력·편집 중이면 올리기는 하고, 받은 내용을 화면에 넣는 것만 미뤄요
  running=true;busy=true;err='';render();
@@ -103,7 +145,7 @@ if(running){again=true;return}
   }
  }catch(e){err=e.code||e.message||String(e);lastOk=false}
  running=false;pendSoon();busy=false;render();if(again){again=false;schedule(300)}}
-function changed(){if(applying||!user||mock)return;schedule();pendSoon()}
+function changed(){if(applying||!user||mock)return;if(O.cloudFirst&&cfOff)return;schedule();pendSoon()}
  /* v21: 입력 중이라 미뤄 둔 화면 반영을 입력이 끝나면 다시 맞춰요 */
  function deferLater(){clearTimeout(deferT);deferT=setTimeout(function(){if(O.canApply&&!O.canApply()){deferLater();return}sync()},1500)}
  /* v21: '올릴 기록' 수 = 클라우드와 내용이 다른 이 기기 항목 + 이 기기에서 지운 항목 */
@@ -114,12 +156,21 @@ function changed(){if(applying||!user||mock)return;schedule();pendSoon()}
    if(cloud&&B)B.forEach(function(_,k){if(inS(k)&&!seen[k]&&cloud.has(k))n++});
    pendN=n}catch(e){}
   lineRender()}
+ function lineInfo(){var cls='',tx='';
+  if(cfOff){cls='warn';tx='⚠ 연결 후 불러올게요'}
+  else if(!online){cls='warn';tx='⚠ 오프라인 · 연결 후 동기화'}
+  else if(err){cls='warn';tx='⚠ 동기화 오류 · 다시 시도해 주세요'}
+  else if(pendN>0||!cloud){cls='wait';tx='● 올릴 기록 '+pendN+'개'}
+  else{var last=ls.get(K('last'));var tm=last?new Date(last).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):'';tx='✓ '+(tm?tm+' ':'')+'동기화됨'}
+  return {t:tx,c:cls}}
  function lineRender(){var ln=document.getElementById('csLine');var u=mock&&mock.user||user;
   if(!u){if(ln)ln.hidden=true;return}
   if(!ln){ln=document.createElement('div');ln.id='csLine';ln.className='cs-line';if(O.lineBottom)ln.style.bottom=O.lineBottom;ln.setAttribute('role','status');ln.setAttribute('aria-live','polite');document.body.appendChild(ln)}
   var cls='',tx='';
   if(mock&&mock.line){cls=mock.line[0];tx=mock.line[1]}
-  else if(!online||err){cls='warn';tx='⚠ 연결 안 됨 · 이 기기에 보관 중'}
+  else if(O.cloudFirst&&cfOff){cls='warn';tx='⚠ 연결 후 불러올게요'}
+  else if(!online){cls='warn';tx=O.cloudFirst?'⚠ 오프라인 · 연결 후 동기화':'⚠ 연결 안 됨 · 이 기기에 보관 중'}
+  else if(err){cls='warn';tx=O.cloudFirst?'⚠ 오프라인 · 연결 후 동기화':'⚠ 연결 안 됨 · 이 기기에 보관 중'}
   else if(pendN>0||!cloud){cls='wait';tx='● 올릴 기록 '+pendN+'개'}
   else{var last=ls.get(K('last'));var tm=last?new Date(last).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):'';tx='✓ '+(tm?tm+' ':'')+'동기화됨'}
   ln.className='cs-line'+(cls?' '+cls:'');if(ln.textContent!==tx)ln.textContent=tx;ln.hidden=false}
@@ -135,7 +186,7 @@ async function purge(prefix){if(!user||!cloud)return 0;var ks=[];cloud.forEach(f
 
 /* ---------- 화면 ---------- */
 var esc=function(x){return String(x==null?'':x).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]})};
-function state(){if(mock&&mock.state)return mock.state;var u=mock&&mock.user||user;if(!u)return (signing?'busy':!online?'off':err?'err':'login');if(!online)return'off';if(err)return'err';if(busy||!cloud)return'busy';return'ok'}
+function state(){if(mock&&mock.state)return mock.state;var u=mock&&mock.user||user;if(!u)return (signing?'busy':!online?'off':err?'err':'login');if(O.cloudFirst&&cfOff)return'off';if(!online)return'off';if(err)return'err';if(busy||!cloud)return'busy';return'ok'}
 var STX={ok:'백업됨',busy:'맞추는 중',off:'오프라인',login:'꺼짐',err:'오류'};
 function hint(e){if(!online||/network|unavailable|not-loaded/.test(e))return '인터넷 연결을 확인하고 다시 시도해 주세요. 기록은 이 기기에 그대로 있어요.';
  if(standalone&&isIOS&&/popup|redirect|operation-not-supported/.test(e))return '홈 화면 앱에서는 Google 로그인이 막힐 수 있어요. Safari에서 이 주소를 열어 로그인해 주세요.';
@@ -217,14 +268,18 @@ function render(){if(!O)return;css();startRender();var e=panel();if(!e)return;va
    +O.loginToRecord?'<p>로그인하면 기록을 저장할 수 있어요. 기록은 <b>내 계정</b>에 보관되고, 다른 사람은 볼 수 없어요.</p>':'<p>로그인하지 않아도 지금처럼 <b>이 기기에만</b> 저장돼요. 다른 사람은 내 백업을 볼 수 없어요.</p>';}
  else{var nm=u.displayName||(u.email||'').split('@')[0]||'?';
   h+='<div class="cs-prof"><span class="cs-av">'+(u.photoURL?'<img src="'+esc(u.photoURL)+'" alt="" referrerpolicy="no-referrer">':esc([...nm][0].toUpperCase()))+'</span><div><div class="cs-nm">'+esc(nm)+'</div><div class="cs-em">'+esc(u.email||'')+'</div></div></div>'
-   +(st==='err'?'<p class="cs-err" role="alert">'+esc(hint((mock&&mock.err)||err))+'</p>':'')
+   +(st==='err'&&!(O.cloudFirst&&!online)?'<p class="cs-err" role="alert">'+esc(hint((mock&&mock.err)||err))+'</p>':'')
    +'<div class="cs-kv"><div><small>마지막 동기화</small><b>'+esc(st==='busy'&&!last?'맞추는 중…':when(last))+'</b></div><div><small>백업된 항목</small><b>'+n+'개</b></div></div>'
+   +(O.cloudFirst?'<div class="cs-kv" style="grid-template-columns:1fr"><div><small>동기화 상태</small><b class="cs-st'+(lineInfo().c?' '+lineInfo().c:'')+'">'+esc(lineInfo().t)+'</b></div></div>':'')
    +(O.extra?O.extra(u):'')
-   +'<div class="cs-row"><button type="button" class="cs-btn pri" data-cs="now"'+(st==='busy'||st==='off'?' disabled':'')+'>'+(st==='err'?'다시 시도':'지금 동기화')+'</button><button type="button" class="cs-btn" data-cs="out">로그아웃</button></div>'
+   +(O.cloudFirst?'<div class="cs-row"><button type="button" class="cs-btn pri" data-cs="now"'+(st==='busy'||st==='off'?' disabled':'')+'>'+(st==='err'?'다시 시도':'지금 동기화')+'</button><button type="button" class="cs-btn" data-cs="re"'+(st==='busy'||st==='off'||cfOff&&!online?' disabled':'')+'>클라우드에서 다시 받기</button></div>'
+     +'<p>기록은 저장할 때마다 자동으로 맞춰져요. 「클라우드에서 다시 받기」는 이 기기 내용을 클라우드 기록으로 바꿔요.</p>'
+     :'<div class="cs-row"><button type="button" class="cs-btn pri" data-cs="now"'+(st==='busy'||st==='off'?' disabled':'')+'>'+(st==='err'?'다시 시도':'지금 동기화')+'</button><button type="button" class="cs-btn" data-cs="out">로그아웃</button></div>')
+   +(O.after?O.after(u):'')
    +'<p>'+esc(O.note||'')+' 로그아웃은 왼쪽 위 ☰ 메뉴에서 해요.</p>';}
  h+='</div>';
  var wasOpen=e.open;e.innerHTML=h;e.open=wasOpen;
- e.querySelectorAll('[data-cs]').forEach(function(b){var a=b.getAttribute('data-cs');b.onclick=a==='in'?login:a==='out'?logout:function(){err='';if(mock)return;if(!cloud&&user)listen();else sync()}});
+ e.querySelectorAll('[data-cs]').forEach(function(b){var a=b.getAttribute('data-cs');b.onclick=a==='in'?login:a==='out'?logout:a==='re'?function(){if(mock)return;cfRedownload()}:function(){err='';if(mock)return;if(O.cloudFirst&&cfOff){cfAdopt(false);return}if(!cloud&&user)listen();else sync()}});
  if(O.bind)O.bind(e);lineRender()}
 function showBar(msg,btn,fn){var b=document.getElementById('csBar');if(!b){b=document.createElement('div');b.id='csBar';b.className='cs-bar';b.setAttribute('role','status');document.body.appendChild(b)}
  b.innerHTML='<span>'+esc(msg)+'</span><button type="button">'+esc(btn)+'</button>';b.querySelector('button').onclick=function(){b.remove();fn()}}
@@ -241,12 +296,13 @@ window.CloudSync={
  logout:function(opt){logout(opt||{})},
  login:function(){if(mock)return;if(!F){if(!online){err='auth/network-request-failed';render();return}load().then(function(){if(F)login();else render()});return}login()},
  hold:function(v){held=!!v;if(!held&&user&&cloud)schedule(100)},
+ locked:cfLocked,pending:pendingCount,redownload:cfRedownload,lineInfo:function(){return O&&O.cloudFirst?lineInfo():null},cacheUid:function(){return ls.get(CK)},
  held:function(){return held},
  synced:function(){return syncedOnce||!!ls.get(K('last'))},forget:forget,purge:purge,render:render,showBar:showBar,
  status:function(){return {state:state(),user:!!user,count:count}},
  _merge3:merge3,_fp:fp
 };
-addEventListener('online',function(){online=true;pullWait=false;if(O&&!F&&(ls.get(K('on'))==='1'||(O.start&&ls.get(K('skip'))!=='1'))){err='';loading=null;load().then(render)}render();if(user)schedule(500)});addEventListener('offline',function(){online=false;render();lineRender()});
+addEventListener('online',function(){online=true;pullWait=false;if(O&&O.cloudFirst&&user&&cfOff)cfAdopt(false);else if(O&&O.cloudFirst&&user&&!cloud)listen();if(O&&!F&&(ls.get(K('on'))==='1'||(O.start&&ls.get(K('skip'))!=='1'))){err='';loading=null;load().then(render)}render();if(user)schedule(500)});addEventListener('offline',function(){online=false;render();lineRender()});
 document.addEventListener('visibilitychange',function(){if(!user)return;if(document.hidden)flush();else schedule(300)});   // v21: 숨겨질 때 올리고, 다시 보이면 바로 받아오기
 addEventListener('pagehide',flush);
 addEventListener('focusout',function(){if(user&&!mock)pendSoon()});
