@@ -19,7 +19,8 @@ function hashC(n){var h=0;n=String(n);for(var i=0;i<n.length;i++)h=(h*31+n.charC
 function catCfg(){var j=read(CKEY),out=[],seen={};
   if(j&&Array.isArray(j.cats))j.cats.forEach(function(c){var n=norm(c&&c.name);if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push({name:n,color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:(COLOR[n]||hashC(n))})}});
   if(j&&Array.isArray(j.cats))return out;   // v28: 저장된 분류가 있으면 그대로 (빈 목록도 그대로)
-  if(MEM!==null)return CATS.map(function(n){return {name:n,color:COLOR[n]}});   // 둘러보기 샘플에서만 예시 분류
+  if(MEM!==null&&MEMSAMPLE)return SCATS.map(function(n){return {name:n,color:COLOR[n]||hashC(n)}});   // 둘러보기에서 '예시 데이터 보기'를 눌렀을 때만 예시 분류
+  if(MEM!==null)return [];   // v29: 둘러보기 기본은 빈 분류
   // v28: 처음 로그인한 빈 계정은 분류 없이 시작. 예전부터 쓰던 기록만 있고 분류 설정이 없으면 기록에 쓰인 분류를 보여 줌
   var u=usedCats();return Object.keys(u).sort(function(a,b){var ia=CATS.indexOf(a),ib=CATS.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b)}).map(function(n){return {name:n,color:COLOR[n]||hashC(n)}})}
 function catList(){return catCfg().map(function(c){return c.name})}
@@ -70,12 +71,12 @@ function hoursBetween(a,b){if(!a||!b)return 0;var A=new Date(a.replace('T',' ').
 var db=fresh();
 function fresh(){return {version:3,items:[],notes:{},legacySeen:{},notesSeen:{},migratedAt:'',migratedCount:0,migratedRows:0}}
 /* v28: 로그인 전 둘러보기 — 샘플은 메모리에만 (실제 저장 키는 읽지도 쓰지도 않음) */
-var MEM=null, MEMK=['workreporter.v3','workreporter.v1','worklog.v1','workreporter.categories'];
+var MEMSAMPLE=false, MEM=null, MEMK=['workreporter.v3','workreporter.v1','worklog.v1','workreporter.categories'];
 function inMem(k){return MEM!==null&&MEMK.indexOf(k)>=0}
 function lsGet(k){if(inMem(k))return k in MEM?MEM[k]:null;return localStorage.getItem(k)}
 function lsSet(k,v){if(inMem(k)){MEM[k]=String(v);return}localStorage.setItem(k,v)}
 function lsDel(k){if(inMem(k)){delete MEM[k];return}localStorage.removeItem(k)}
-function memStart(){MEM={};load()}
+function memStart(sample){MEM={};MEMSAMPLE=!!sample;load()}   // v29: 둘러보기는 기본 빈 화면, sample=true일 때만 예시
 function memStop(){MEM=null;load()}
 function read(k){try{return JSON.parse(lsGet(k)||'null')}catch(e){return null}}
 function load(){
@@ -399,16 +400,16 @@ function exportCSV(){
   return '\uFEFF'+L.join('\r\n')+'\r\n';
 }
 
-/* ===== 예시 데이터 (전부 가상) ===== */
+/* ===== 예시 데이터 (전부 가상 · v29: 누구나 쓰는 일반 업무 예시) ===== */
+var SCATS=['기획','운영','협업','보고','기타'];
 var SAMPLE={
- '사무업무 지원':['비품 구매 요청 정리','회의실 예약 정리','택배 발송 처리','공용 폴더 정리','사무실 배치 변경 견적 문의'],
- '경영업무 지원':['거래처 견적서 취합','월말 전표 입력','법인카드 영수증 취합','예산 집행표 갱신','급여 자료 검토'],
- '중기부과제':['연구비 사용 내역 증빙 등록','과제 중간보고 자료 준비','협약 서류 확인','사업비 집행 내역 입력'],
- '산자부과제':['출장비 정산 서류 검토','과제 일정표 갱신','증빙 서류 스캔','연구비 사용 계획 점검'],
- '공통':['업무 매뉴얼 초안 수정','팀 일정 공유','자료 보관함 정리'],
- '학습·회의·기타':['주간 팀 회의 메모 정리','업무 교육 자료 읽기','월간 회의 준비']
+ '기획':['분기 일정표 초안 정리','신규 프로젝트 기획안 작성','다음 달 업무 계획 수립','서비스 개선 아이디어 정리','행사 진행 계획 세우기'],
+ '운영':['고객 문의 FAQ 업데이트','비품 구매 요청 정리','회의실 예약 정리','공용 폴더 정리','업무 매뉴얼 초안 수정'],
+ '협업':['주간 팀 회의 안건 공유','거래처 정산 내역 확인','거래처 견적서 취합','팀 일정 공유','협업 요청 사항 정리'],
+ '보고':['월간 실적 보고서 작성','주간 업무 보고 정리','분기 성과 요약 작성','회의 결과 보고서 작성'],
+ '기타':['업무 교육 자료 읽기','자료 보관함 정리','사내 공지 확인','명함·연락처 정리']
 };
-var W=[['경영업무 지원',.3],['중기부과제',.26],['산자부과제',.18],['공통',.12],['사무업무 지원',.09],['학습·회의·기타',.05]];
+var W=[['기획',.24],['운영',.26],['협업',.22],['보고',.18],['기타',.10]];
 function pickCat(x){for(var i=0;i<W.length;i++){if(x<W[i][1])return W[i][0];x-=W[i][1]}return W[0][0]}
 function addSample(){
   var seed=11,rnd=function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
@@ -431,17 +432,17 @@ function addSample(){
       if(!it.hist.length)it.hist.push({d:s,p:0,s:'진행 전'});
       push(it)}}
   var p1=prevWorkday(td,1),p2=prevWorkday(td,2),p3=prevWorkday(td,3),p4=prevWorkday(td,4),nx=nextWorkday(td);
-  [{title:'과제 중간보고 자료 준비',cat:'중기부과제',start:T(p3,'10:00'),due:T(nextWorkday(nx),'17:00'),status:'진행 중',progress:70,hist:[{d:p3,p:20,s:'진행 중'},{d:p2,p:45,s:'진행 중'},{d:p1,p:60,s:'진행 중'},{d:td,p:70,s:'진행 중'}],memo:'목차 확정, 3장 작성 중'},
-   {title:'출장비 정산 서류 검토',cat:'산자부과제',start:T(p1,'14:00'),due:T(nx,'17:30'),status:'진행 중',progress:50,hist:[{d:p1,p:30,s:'진행 중'},{d:td,p:50,s:'진행 중'}],memo:'영수증 1건 미제출'},
-   {title:'거래처 견적서 취합',cat:'경영업무 지원',start:T(td,'09:10'),status:'완료',progress:100,doneAt:T(td,'11:20'),hist:[{d:td,p:100,s:'완료'}]},
-   {title:'연구비 사용 내역 증빙 등록',cat:'중기부과제',start:T(p2,'09:30'),status:'완료',progress:100,doneAt:T(td,'10:40'),hist:[{d:p2,p:40,s:'진행 중'},{d:p1,p:70,s:'진행 중'},{d:td,p:100,s:'완료'}]},
-   {title:'월말 전표 입력',cat:'경영업무 지원',start:T(td,'13:30'),status:'완료',progress:100,doneAt:T(td,'16:10'),hist:[{d:td,p:100,s:'완료'}]},
-   {title:'업무 매뉴얼 초안 수정',cat:'공통',start:T(p4,'15:00'),status:'보류',progress:40,hist:[{d:p4,p:20,s:'진행 중'},{d:p3,p:40,s:'진행 중'},{d:td,p:40,s:'보류'}],memo:'팀장님 검토 후 재개'},
-   {title:'사무실 배치 변경 견적 문의',cat:'사무업무 지원',start:T(td,'15:00'),due:T(nx,'12:00'),status:'진행 전',progress:0,hist:[{d:td,p:0,s:'진행 전'}]},
-   {title:'주간 팀 회의 메모 정리',cat:'학습·회의·기타',start:T(td,'16:30'),status:'진행 전',progress:0,hist:[{d:td,p:0,s:'진행 전'}]},
-   {title:'비품 구매 요청 정리',cat:'사무업무 지원',start:T(td,'09:00'),status:'위임',progress:100,doneAt:T(td,'09:40'),hist:[{d:td,p:100,s:'위임'}],memo:'총무팀으로 위임'}
+  [{title:'분기 일정표 초안 정리',cat:'기획',start:T(p3,'10:00'),due:T(nextWorkday(nx),'17:00'),status:'진행 중',progress:70,hist:[{d:p3,p:20,s:'진행 중'},{d:p2,p:45,s:'진행 중'},{d:p1,p:60,s:'진행 중'},{d:td,p:70,s:'진행 중'}],memo:'일정 초안 작성, 담당자 확인 중'},
+   {title:'거래처 정산 내역 확인',cat:'협업',start:T(p1,'14:00'),due:T(nx,'17:30'),status:'진행 중',progress:50,hist:[{d:p1,p:30,s:'진행 중'},{d:td,p:50,s:'진행 중'}],memo:'영수증 1건 미제출'},
+   {title:'거래처 견적서 취합',cat:'협업',start:T(td,'09:10'),status:'완료',progress:100,doneAt:T(td,'11:20'),hist:[{d:td,p:100,s:'완료'}]},
+   {title:'월간 실적 보고서 작성',cat:'보고',start:T(p2,'09:30'),status:'완료',progress:100,doneAt:T(td,'10:40'),hist:[{d:p2,p:40,s:'진행 중'},{d:p1,p:70,s:'진행 중'},{d:td,p:100,s:'완료'}]},
+   {title:'주간 업무 보고 정리',cat:'보고',start:T(td,'13:30'),status:'완료',progress:100,doneAt:T(td,'16:10'),hist:[{d:td,p:100,s:'완료'}]},
+   {title:'업무 매뉴얼 초안 수정',cat:'운영',start:T(p4,'15:00'),status:'보류',progress:40,hist:[{d:p4,p:20,s:'진행 중'},{d:p3,p:40,s:'진행 중'},{d:td,p:40,s:'보류'}],memo:'팀장님 검토 후 재개'},
+   {title:'고객 문의 FAQ 업데이트',cat:'운영',start:T(td,'15:00'),due:T(nx,'12:00'),status:'진행 전',progress:0,hist:[{d:td,p:0,s:'진행 전'}]},
+   {title:'주간 팀 회의 안건 공유',cat:'협업',start:T(td,'16:30'),status:'진행 전',progress:0,hist:[{d:td,p:0,s:'진행 전'}]},
+   {title:'비품 구매 요청 정리',cat:'운영',start:T(td,'09:00'),status:'위임',progress:100,doneAt:T(td,'09:40'),hist:[{d:td,p:100,s:'위임'}],memo:'총무팀으로 위임'}
   ].forEach(function(o){o.due=o.due||'';o.doneAt=o.doneAt||'';o.memo=o.memo||'';push(o)});
-  if(!db.notes[td])db.notes[td]='출장비 영수증 1건 미제출 → 내일 오전 확인\n중간보고 자료 모레 마감';
+  if(!db.notes[td])db.notes[td]='정산 영수증 1건 미제출 → 내일 오전 확인\n월간 실적 보고서 모레 마감';
   save();return n;
 }
 function removeSample(){var n=db.items.length;db.items=db.items.filter(function(e){return !e.sample});save();return n-db.items.length}

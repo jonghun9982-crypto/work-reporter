@@ -149,9 +149,11 @@ function drawCats(){var l=S.catList();if(l.indexOf(st.addCat)<0)st.addCat=l[0];
   $('addCats').insertAdjacentHTML('beforeend','<b role="button" class="catEdit" id="catEditGo" aria-label="분류 편집">✎ 편집</b>');
   var ec=$('wrEmptyCat');   // v28: 분류가 하나도 없으면 첫 분류 만들기 안내
   if(!l.length){if(!ec){ec=document.createElement('div');ec.id='wrEmptyCat';ec.className='wr-empty-cat';var cb=$('catBox');cb.parentNode.insertBefore(ec,cb)}
-   ec.innerHTML='<b>아직 분류가 없어요</b><small>내 업무에 맞는 분류를 직접 만들어 보세요.<br>분류를 고르면 업무를 나눠서 볼 수 있어요.</small><button type="button" id="wrEmptyCatBtn">+ 첫 분류 만들기</button>';
+   var isGuest=!!(S.inMem&&S.inMem())&&!(window.CloudSync&&CloudSync.authState&&CloudSync.authState().user);   // v29: 둘러보기(로그인 전)에서만
+   ec.innerHTML='<b>아직 분류가 없어요</b><small>내 업무에 맞는 분류를 직접 만들어 보세요.<br>분류를 고르면 업무를 나눠서 볼 수 있어요.</small><button type="button" id="wrEmptyCatBtn">+ 첫 분류 만들기</button>'+(isGuest?'<button type="button" class="wr-empty-sample" id="wrEmptySampleBtn">🧪 예시 데이터 보기</button>':'');
    ec.hidden=false;$('catCur').textContent='없음';
-   $('wrEmptyCatBtn').onclick=function(){if(window.WRGate&&WRGate.mode()!=='user'){WRGate.askLogin();return}catDialog('add','')}}
+   $('wrEmptyCatBtn').onclick=function(){if(window.WRGate&&WRGate.mode()!=='user'){WRGate.askLogin();return}catDialog('add','')};
+   if(isGuest&&$('wrEmptySampleBtn'))$('wrEmptySampleBtn').onclick=function(){WRGate.toggleSample()}}
   else if(ec)ec.hidden=true;
   $('catEditGo').onclick=function(){show('data');setTimeout(function(){var c=$('catCard');if(c)c.scrollIntoView({block:'start'})},30)}}
 function autosize(t){t.style.height='auto';t.style.height=Math.max(42,t.scrollHeight+2)+'px'}

@@ -460,3 +460,9 @@ html[data-theme=light] .st-danger{color:#D23B3B}
 .wr-empty-cat b{display:block;font-size:15px;margin-bottom:4px}
 .wr-empty-cat small{display:block;color:var(--sub);font-size:12.5px;line-height:1.5;margin-bottom:10px}
 .wr-empty-cat button{min-height:40px;padding:0 16px;border-radius:12px;border:0;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,#2B3F86,#1E6F78);cursor:pointer}
+/* v29: 둘러보기 기본 빈 화면 + 예시 데이터 보기 버튼 */
+.wr-sbar .wr-sb-t b,.wr-sbar .wr-sb-t small{white-space:nowrap}
+.wr-sbar{gap:6px}
+.wr-sbar .wr-sb-s{flex:none;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid rgba(95,214,210,.55);background:rgba(95,214,210,.12);color:var(--txt);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wr-sbar .wr-sb-b{padding:0 11px}
+.wr-empty-cat .wr-empty-sample{margin-left:8px;background:transparent;border:1px solid rgba(95,214,210,.55);color:var(--txt)}

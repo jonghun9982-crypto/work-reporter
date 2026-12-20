@@ -10,14 +10,14 @@ var P='work-reporter.cloud.';
 var $=function(id){return document.getElementById(id)};
 function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function d(k){try{localStorage.removeItem(k)}catch(e){}}
-var mode='boot',built=false;
+var mode='boot',built=false,guestSample=false;
 
 /* ---------- 샘플 데이터 (메모리 모드) ---------- */
-function showSample(){S.memStart();
+function showSample(){S.memStart(true);
  try{S.addSample();var db=S.data();db.items.forEach(function(it){it.sample=false});
   var td=S.today();db.notes=db.notes||{};if(!db.notes[td])db.notes[td]='샘플: 회의 자료 3부 출력 → 내일 오전 공유';S.save()}catch(e){}
  built=true;rerender()}
-function showBlank(){S.memStart();rerender()}
+function showBlank(){S.memStart(false);guestSample=false;rerender()}
 function showReal(){if(S.inMem())S.memStop();rerender()}
 function rerender(){try{window.WR&&window.WR.render()}catch(e){}}
 
@@ -36,12 +36,17 @@ function bar(id,cls,html){var b=$(id);
 function banner(){var guest=mode==='guest';
  document.body.classList.toggle('wr-guest',guest);
  document.body.classList.toggle('wr-locked',mode==='locked');
- if(guest){var b=bar('wrSampleBar','','<span class="wr-sb-t"><b>샘플 데이터로 둘러보는 중</b><small>기록은 저장되지 않아요</small></span><button type="button" class="wr-sb-b">로그인</button>');
-  b.querySelector('button').onclick=function(){if(window.AccountDrawer)AccountDrawer.open();else openStart()}}
+ if(guest){var b=bar('wrSampleBar','','<span class="wr-sb-t"><b>'+(guestSample?'예시 데이터로 둘러보는 중':'로그인 없이 둘러보는 중')+'</b><small>기록은 저장되지 않아요</small></span><button type="button" class="wr-sb-s" id="wrGuestSampleBtn">'+(guestSample?'예시 숨기기':'예시 데이터 보기')+'</button><button type="button" class="wr-sb-b">로그인</button>');
+  b.querySelector('.wr-sb-b').onclick=function(){if(window.AccountDrawer)AccountDrawer.open();else openStart()};
+  b.querySelector('#wrGuestSampleBtn').onclick=toggleSample}
  else{var x=$('wrSampleBar');if(x)x.remove()}
  if(mode==='locked')bar('wrLockBar','wr-lockbar','<span class="wr-sb-t"><b>클라우드 기록을 불러오는 중이에요</b><small>연결 후 불러올게요 · 불러온 뒤에 기록할 수 있어요</small></span>');
  else{var y=$('wrLockBar');if(y)y.remove()}
 }
+function toggleSample(){if(mode!=='guest')return;
+ if(guestSample){S.memStart(false);guestSample=false}
+ else{showSample();guestSample=true}
+ rerender();banner()}
 function openStart(){d(P+'skip');if(CS)CS.render()}
 var G='<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 function dlg(o){var bg=$('wrDlg');if(!bg){bg=document.createElement('div');bg.id='wrDlg';bg.className='wr-dlg-bg';document.body.appendChild(bg)}
@@ -58,7 +63,7 @@ function askWait(){var bg=dlg({icon:'☁️',title:'클라우드 기록을<br>�
 
 /* ---------- 로그인 상태 따라가기 ---------- */
 function setMode(m){if(mode===m)return;mode=m;
- if(m==='guest')showSample();else if(m==='locked')showBlank();else showReal();
+ if(m==='guest'){guestSample=false;showBlank()}else if(m==='locked')showBlank();else showReal();
  banner()}
 function tick(){if(!CS||!CS.authState)return;var a=CS.authState();
  var wasOn=g(P+'on')==='1';
@@ -89,6 +94,6 @@ document.addEventListener('focusin',function(e){if(!blocked()||!e.target)return;
  if(id==='addText'||(el.matches&&el.matches('textarea,[contenteditable=true]'))||/^pf/.test(id)){el.blur();tell()}},true);
 
 /* 처음: 로그인 상태를 알기 전까지 샘플을 보여 줌 */
-mode='guest';showSample();banner();
-window.WRGate={mode:function(){return mode},askLogin:askLogin,refresh:tick};
+mode='guest';showBlank();banner();
+window.WRGate={mode:function(){return mode},sampleOn:function(){return guestSample},toggleSample:toggleSample,askLogin:askLogin,refresh:tick};
 })();
