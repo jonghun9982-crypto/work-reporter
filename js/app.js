@@ -190,8 +190,14 @@ function catRows(el,R){
   el.innerHTML=t?m.map(function(c,k){var w=(c.total*100/t).toFixed(2);return '<div class="hb"><span>'+esc(c.cat)+oldMark(c.cat)+'</span><span class="t"><i data-a="w" data-k="hb'+esc(c.cat)+'" data-v="'+w+'" data-d="'+(k*50)+'" style="width:'+w+'%;background:'+ccOf(c.cat)+'"></i></span><span class="r">'+N(c.total)+'건</span></div>'}).join(''):'<div class="empty">기록 없음</div>';
 }
 function avgTxt(R){return R.nDone?(R.avgH<24?[+(R.avgH).toFixed(1),'시간']:[+(R.avgH/24).toFixed(1),'일']):[0,'일']}
-function doneList(R,b,lim){var l=R.list.filter(function(it){var s=S.at(it,b).s;return (s==='완료'||s==='위임')&&S.isDone(it)}).sort(function(x,y){return String(x.doneAt).localeCompare(String(y.doneAt))});
+function weekDone(R,b){return R.list.filter(function(it){var s=S.at(it,b).s;return (s==='완료'||s==='위임')&&S.isDone(it)}).sort(function(x,y){return String(x.doneAt).localeCompare(String(y.doneAt))})}
+function doneList(R,b,lim){var l=weekDone(R,b);
   var sus=S.suspectIds();return l.length?'<ul class="note">'+l.slice(0,lim).map(function(it){return '<li>'+esc(it.title)+' <span class="dim">'+md(it.doneAt)+' · '+(sus[it.id]?'<em class="needfix">시간 보완 필요</em>':dur(S.durH(it)))+(it.status==='위임'?' · 위임':'')+'</span></li>'}).join('')+'</ul>'+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<div class="empty">완료한 업무가 없어요</div>'}
+// v34: 진행 중인 업무 — 그 주 일요일 기준 상태가 '진행 중'인 업무만 (보류·진행 전·완료·위임·폐기·예전 기록 제외), 시작 순서는 기간 집계 순서 그대로
+function weekOpen(R,b){return R.list.filter(function(it){return !it.until&&S.at(it,b).s==='진행 중'})}
+// 경과 시간: 완료 카드의 소요 시간과 같은 전체 시간(시작~끝). 이번 주는 지금 시각까지, 지난 주는 그 주 일요일 24:00까지, 아직 시작 전이면 0
+function openElapsed(it,a){var sun=S.addDays(a,6),t=S.today(),end=sun<t?S.addDays(sun,1)+'T00:00':(S.startD(it)>t?it.start:t+'T'+S.nowHM());return S.hoursBetween(it.start,end)}
+function openCard(R,a,b,lim){var l=weekOpen(R,b);return l.length?'<ul class="note">'+l.slice(0,lim).map(function(it){return '<li>'+esc(it.title)+' ('+S.at(it,b).p+'%) <span class="dim">'+md(it.start)+' · '+dur(openElapsed(it,a))+'</span></li>'}).join('')+'</ul>'+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<div class="empty">진행 중인 업무가 없어요</div>'}
 function openList(R,a,b,lim){var prev=S.addDays(a,-1),l=R.list.filter(function(it){var s=S.at(it,b).s;return !(s==='완료'||s==='위임')});
   l=l.map(function(it){var e=S.at(it,b),f=S.startD(it)>prev?{p:0}:S.at(it,prev);return {it:it,e:e,g:e.p-f.p}}).sort(function(x,y){return y.e.p-x.e.p});
   return l.length?l.slice(0,lim).map(function(o){return '<div class="orow"><span class="ot">'+esc(o.it.title)+(o.it.until?' <span class="dim">(예전 기록)</span>':'')+'</span><span class="'+(o.e.s==='보류'?'prog':'dim')+'">'+o.e.s+'</span>'+pbar(o.e.p,'o'+o.it.id)+'<span class="gn">'+(o.g>0?'+'+o.g+'%p':'–')+'</span></div>'}).join('')+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<span class="empty">없어요</span>'}
@@ -215,22 +221,8 @@ function rWeek(){
     return {x:WD[d(s).getDay()],total:l.length,done:l.filter(function(it){return S.isDone(it)&&S.dOf(it.doneAt)===s}).length}}));
   catRows($('wCats'),R);
   $('wDone').innerHTML=doneList(R,S.addDays(a,6),6);
+  $('wOpen').innerHTML=openCard(R,a,S.addDays(a,6),6);
   anim('weekly');
-}
-// v33: 불렛 기호(● · – · o)·탭 들여쓰기·머리글 앞 '-' 없이 업무 내용만 줄바꿈으로 복사 (제목·머리글 글자는 그대로)
-function weeklyMinutes(){
-  var a=st.week,b=S.addDays(a,6),R=S.stats(a,b),fri=S.addDays(a,4),f=d(fri);
-  var dn=R.list.filter(function(it){var s=S.at(it,b).s;return s==='완료'||s==='위임'}),op=R.list.filter(function(it){var s=S.at(it,b).s;return !(s==='완료'||s==='위임')});
-  var g=function(cat){var seen={},u=dn.filter(function(it){if(it.cat!==cat||seen[it.title])return false;seen[it.title]=1;return true});return u.length?u.map(function(x){return x.title}).join('\n'):'-'};
-  // v12: 지금 버튼에 있거나 이번 주 기록이 있는 분류만. 기본 6분류는 예전 양식(경영지원·연구지원) 순서 유지
-  var has={};R.list.forEach(function(it){has[it.cat]=1});var want=function(c){return S.isActiveCat(c)||has[c]};
-  var L=[f.getFullYear()+'/'+S.pad(f.getMonth()+1)+'/'+S.pad(f.getDate())+' 주간 회의록','금주 업무성과'];
-  [['경영지원',['사무업무 지원','경영업무 지원']],['연구지원',['중기부과제','산자부과제','공통']]].forEach(function(G){var cs=G[1].filter(want);if(!cs.length)return;L.push(G[0]);cs.forEach(function(c){L.push(c,g(c))})});
-  S.allCats().filter(function(c){return want(c)&&['사무업무 지원','경영업무 지원','중기부과제','산자부과제','공통'].indexOf(c)<0}).forEach(function(c){L.push(c,g(c))});
-  L=L.concat([
-    '계획대비 차질 내역']).concat(op.filter(function(it){var s=S.at(it,b).s;return s==='보류'||(it.due&&S.dOf(it.due)<=b)}).map(function(it){return it.title+' ('+S.at(it,b).s+(it.due?', 마감 '+md(it.due):'')+')'}))
-    .concat(['차주업무계획']).concat(op.filter(function(it){return !it.until}).map(function(it){return it.title+' ('+S.at(it,b).p+'%)'}));
-  return L.join('\n');
 }
 function copyText(t){
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
@@ -495,8 +487,14 @@ function bind(){
   $('edDel').onclick=function(){if(!confirm('이 업무를 삭제할까요?'))return;if(!confirm('삭제하면 되돌릴 수 없어요. 정말 지울까요?'))return;S.remove(st.ed.id);closeEd();render()};
   $('edDueTmr').onclick=function(){$('edDue').value=S.nextWorkday(S.today())+'T17:30';toast('마감을 '+md(S.nextWorkday(S.today()))+'로 바꿨어요 · 저장을 눌러 주세요')};
   $('edResume').onclick=function(){S.resume(st.ed.id);toast('프로젝트 목록으로 이어서 진행해요');closeEd();render()};
-  $('wCopy').onclick=function(){var b=this;copyText(weeklyMinutes()).then(function(){b.textContent='복사했어요';b.classList.add('ok');
-    setTimeout(function(){b.textContent='업무 내용 텍스트 복사하기';b.classList.remove('ok')},2000)},function(){toast('복사하지 못했어요')})};
+  // v34: 카드에 보이는 업무와 같은 목록·순서로 제목만 한 줄에 하나씩 복사 (접혀서 '외 N건'으로 숨은 항목도 포함)
+  var copyBtn=function(id,label,list,emptyMsg){$(id).onclick=function(){var b=this,L=list();
+    if(!L.length){toast(emptyMsg);return}
+    copyText(L.map(function(it){return it.title}).join('\n')).then(function(){b.textContent='복사했어요';b.classList.add('ok');
+      clearTimeout(b._t);b._t=setTimeout(function(){b.textContent=label;b.classList.remove('ok')},2000)},function(){toast('복사하지 못했어요')})}};
+  var weekR=function(){var a=st.week;return {a:a,b:S.addDays(a,6),R:S.stats(a,S.addDays(a,6))}};
+  copyBtn('wCopy','이번 주 완료한 업무 텍스트 복사하기',function(){var w=weekR();return weekDone(w.R,w.b)},'이번 주 완료한 업무가 없어요');
+  copyBtn('wCopyOpen','진행 중인 업무 텍스트 복사하기',function(){var w=weekR();return weekOpen(w.R,w.b)},'진행 중인 업무가 없어요');
   $('mDoc').onclick=monthDoc;
   ['pfName','pfPos','pfTeam'].forEach(function(k){on($(k),'change',function(){profileSave();toast('저장했어요')})});
   $('exJson').onclick=function(){download('WorkReporter_백업_'+stamp()+'.json',S.exportJSON(),'application/json');toast('JSON 저장')};
@@ -516,7 +514,7 @@ function bind(){
 }
 // v14: 앱으로 돌아오면(다른 앱·탭에서 복귀) 지금 화면 그래프를 다시 차오르게
 document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible')return;var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(!$('sheetBg').hidden||!$('catDlg').hidden)return;Anim.reset(st.view);render()});
-window.WR={renderData:function(){rData()},show:show,state:st,render:render,weeklyMinutes:weeklyMinutes,openEd:openEd,fmtH:fmtH,similar:similar};
+window.WR={renderData:function(){rData()},show:show,state:st,render:render,openEd:openEd,fmtH:fmtH,similar:similar};
 S.load();applyTheme();bind();
 var h=(location.hash||'').slice(1);if(h==='daily')h='projects';show(VIEWS.indexOf(h)>=0?h:'projects');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=5').catch(function(){});

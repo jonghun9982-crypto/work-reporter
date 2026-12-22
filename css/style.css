@@ -611,7 +611,9 @@ html:not([data-theme=light]) #data .st-danger{background:#171D29}
  #weekly.view.on>div.card:nth-of-type(4){grid-column:2}
  #weekly.view.on>div.card:nth-of-type(5){grid-column:1}
  #weekly.view.on>div.card:nth-of-type(6){grid-column:2}
- #weekly.view.on>.card:last-child{justify-self:center;width:min(100%,420px)}
+ #weekly.view.on>.wcopy{justify-self:center;width:min(100%,420px)}
+ #weekly.view.on>#wDoneCard{grid-column:2}
+ #weekly.view.on>#wOpenCard{grid-column:2}
  /* 평균 소요: 요약 + 찾기 나란히 */
  #avg.view.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:18px;align-items:start}
  #avg.view.on>*{grid-column:1/-1;min-width:0}
@@ -677,3 +679,5 @@ html:not([data-theme=light]) #data.st-drawer .st-fout{color:#FF7B7B}
 #data.st-drawer.st-on.st-sub .st-body>.card.st-show,#data.st-drawer.st-on.st-sub .st-body>#cloudMount.st-show{display:block}
 #data.st-drawer.st-on.st-sub .st-body>#cloudMount.st-show #cloudSync{display:block!important}
 #data.st-drawer.st-on.st-sub .st-body>.card.st-show>.ct .ftog{display:none}
+/* v34: 주간 복사 버튼 두 개 세로 배치 */
+.wcopy{display:flex;flex-direction:column}
