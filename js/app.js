@@ -217,18 +217,19 @@ function rWeek(){
   $('wDone').innerHTML=doneList(R,S.addDays(a,6),6);
   anim('weekly');
 }
+// v33: 불렛 기호(● · – · o)·탭 들여쓰기·머리글 앞 '-' 없이 업무 내용만 줄바꿈으로 복사 (제목·머리글 글자는 그대로)
 function weeklyMinutes(){
   var a=st.week,b=S.addDays(a,6),R=S.stats(a,b),fri=S.addDays(a,4),f=d(fri);
   var dn=R.list.filter(function(it){var s=S.at(it,b).s;return s==='완료'||s==='위임'}),op=R.list.filter(function(it){var s=S.at(it,b).s;return !(s==='완료'||s==='위임')});
-  var g=function(cat){var seen={},u=dn.filter(function(it){if(it.cat!==cat||seen[it.title])return false;seen[it.title]=1;return true});return u.length?u.map(function(x){return '\t\to '+x.title}).join('\n'):'\t\to -'};
+  var g=function(cat){var seen={},u=dn.filter(function(it){if(it.cat!==cat||seen[it.title])return false;seen[it.title]=1;return true});return u.length?u.map(function(x){return x.title}).join('\n'):'-'};
   // v12: 지금 버튼에 있거나 이번 주 기록이 있는 분류만. 기본 6분류는 예전 양식(경영지원·연구지원) 순서 유지
   var has={};R.list.forEach(function(it){has[it.cat]=1});var want=function(c){return S.isActiveCat(c)||has[c]};
-  var L=[f.getFullYear()+'/'+S.pad(f.getMonth()+1)+'/'+S.pad(f.getDate())+' 주간 회의록','-금주 업무성과'];
-  [['경영지원',['사무업무 지원','경영업무 지원']],['연구지원',['중기부과제','산자부과제','공통']]].forEach(function(G){var cs=G[1].filter(want);if(!cs.length)return;L.push('\t● '+G[0]);cs.forEach(function(c){L.push('\t– '+c,g(c))})});
-  S.allCats().filter(function(c){return want(c)&&['사무업무 지원','경영업무 지원','중기부과제','산자부과제','공통'].indexOf(c)<0}).forEach(function(c){L.push('\t● '+c,g(c))});
+  var L=[f.getFullYear()+'/'+S.pad(f.getMonth()+1)+'/'+S.pad(f.getDate())+' 주간 회의록','금주 업무성과'];
+  [['경영지원',['사무업무 지원','경영업무 지원']],['연구지원',['중기부과제','산자부과제','공통']]].forEach(function(G){var cs=G[1].filter(want);if(!cs.length)return;L.push(G[0]);cs.forEach(function(c){L.push(c,g(c))})});
+  S.allCats().filter(function(c){return want(c)&&['사무업무 지원','경영업무 지원','중기부과제','산자부과제','공통'].indexOf(c)<0}).forEach(function(c){L.push(c,g(c))});
   L=L.concat([
-    '-계획대비 차질 내역']).concat(op.filter(function(it){var s=S.at(it,b).s;return s==='보류'||(it.due&&S.dOf(it.due)<=b)}).map(function(it){return '\t● '+it.title+' ('+S.at(it,b).s+(it.due?', 마감 '+md(it.due):'')+')'}))
-    .concat(['-차주업무계획']).concat(op.filter(function(it){return !it.until}).map(function(it){return '\t● '+it.title+' ('+S.at(it,b).p+'%)'}));
+    '계획대비 차질 내역']).concat(op.filter(function(it){var s=S.at(it,b).s;return s==='보류'||(it.due&&S.dOf(it.due)<=b)}).map(function(it){return it.title+' ('+S.at(it,b).s+(it.due?', 마감 '+md(it.due):'')+')'}))
+    .concat(['차주업무계획']).concat(op.filter(function(it){return !it.until}).map(function(it){return it.title+' ('+S.at(it,b).p+'%)'}));
   return L.join('\n');
 }
 function copyText(t){
@@ -495,7 +496,7 @@ function bind(){
   $('edDueTmr').onclick=function(){$('edDue').value=S.nextWorkday(S.today())+'T17:30';toast('마감을 '+md(S.nextWorkday(S.today()))+'로 바꿨어요 · 저장을 눌러 주세요')};
   $('edResume').onclick=function(){S.resume(st.ed.id);toast('프로젝트 목록으로 이어서 진행해요');closeEd();render()};
   $('wCopy').onclick=function(){var b=this;copyText(weeklyMinutes()).then(function(){b.textContent='복사했어요';b.classList.add('ok');
-    setTimeout(function(){b.textContent='주간 회의록 형식으로 복사하기';b.classList.remove('ok')},2000)},function(){toast('복사하지 못했어요')})};
+    setTimeout(function(){b.textContent='업무 내용 텍스트 복사하기';b.classList.remove('ok')},2000)},function(){toast('복사하지 못했어요')})};
   $('mDoc').onclick=monthDoc;
   ['pfName','pfPos','pfTeam'].forEach(function(k){on($(k),'change',function(){profileSave();toast('저장했어요')})});
   $('exJson').onclick=function(){download('WorkReporter_백업_'+stamp()+'.json',S.exportJSON(),'application/json');toast('JSON 저장')};
