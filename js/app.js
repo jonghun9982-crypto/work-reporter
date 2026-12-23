@@ -250,12 +250,12 @@ function catRows(el,R){
 function avgTxt(R){return R.nDone?(R.avgH<24?[+(R.avgH).toFixed(1),'시간']:[+(R.avgH/24).toFixed(1),'일']):[0,'일']}
 function weekDone(R,b){return R.list.filter(function(it){var s=S.at(it,b).s;return (s==='완료'||s==='위임')&&S.isDone(it)}).sort(function(x,y){return String(x.doneAt).localeCompare(String(y.doneAt))})}
 function doneList(R,b,lim){var l=weekDone(R,b);
-  var sus=S.suspectIds();return l.length?'<ul class="note">'+l.slice(0,lim).map(function(it){return '<li>'+esc(it.title)+' <span class="dim">'+md(it.doneAt)+' · '+(sus[it.id]?'<em class="needfix">시간 보완 필요</em>':dur(S.durH(it)))+(it.status==='위임'?' · 위임':'')+'</span></li>'}).join('')+'</ul>'+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<div class="empty">완료한 업무가 없어요</div>'}
+  return l.length?'<ul class="note">'+l.slice(0,lim).map(function(it){return '<li>'+esc(it.title)+'</li>'}).join('')+'</ul>'+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<div class="empty">완료한 업무가 없어요</div>'}
 // v34: 진행 중인 업무 — 그 주 일요일 기준 상태가 '진행 중'인 업무만 (보류·진행 전·완료·위임·폐기·예전 기록 제외), 시작 순서는 기간 집계 순서 그대로
 function weekOpen(R,b){return R.list.filter(function(it){return !it.until&&S.at(it,b).s==='진행 중'})}
 // 경과 시간: 완료 카드의 소요 시간과 같은 전체 시간(시작~끝). 이번 주는 지금 시각까지, 지난 주는 그 주 일요일 24:00까지, 아직 시작 전이면 0
 function openElapsed(it,a){var sun=S.addDays(a,6),t=S.today(),end=sun<t?S.addDays(sun,1)+'T00:00':(S.startD(it)>t?it.start:t+'T'+S.nowHM());return S.hoursBetween(it.start,end)}
-function openCard(R,a,b,lim){var l=weekOpen(R,b);return l.length?'<ul class="note">'+l.slice(0,lim).map(function(it){return '<li>'+esc(it.title)+' ('+S.at(it,b).p+'%) <span class="dim">'+md(it.start)+' · '+dur(openElapsed(it,a))+'</span></li>'}).join('')+'</ul>'+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<div class="empty">진행 중인 업무가 없어요</div>'}
+function openCard(R,a,b,lim){var l=weekOpen(R,b);return l.length?'<ul class="note">'+l.slice(0,lim).map(function(it){return '<li>'+esc(it.title)+'</li>'}).join('')+'</ul>'+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<div class="empty">진행 중인 업무가 없어요</div>'}
 function openList(R,a,b,lim){var prev=S.addDays(a,-1),l=R.list.filter(function(it){var s=S.at(it,b).s;return !(s==='완료'||s==='위임')});
   l=l.map(function(it){var e=S.at(it,b),f=S.startD(it)>prev?{p:0}:S.at(it,prev);return {it:it,e:e,g:e.p-f.p}}).sort(function(x,y){return y.e.p-x.e.p});
   return l.length?l.slice(0,lim).map(function(o){return '<div class="orow"><span class="ot">'+esc(o.it.title)+(o.it.until?' <span class="dim">(예전 기록)</span>':'')+'</span><span class="'+(o.e.s==='보류'?'prog':'dim')+'">'+o.e.s+'</span>'+pbar(o.e.p,'o'+o.it.id)+'<span class="gn">'+(o.g>0?'+'+o.g+'%p':'–')+'</span></div>'}).join('')+(l.length>lim?'<div class="small" style="margin-top:4px">외 '+(l.length-lim)+'건</div>':''):'<span class="empty">없어요</span>'}
