@@ -716,8 +716,6 @@ html[data-theme=light] .mpri{background:rgba(32,126,140,.11)}
 .mpsb.eff.hi{outline:1.5px solid var(--acBar)}
 .mpsb.eff.hi b{color:var(--acTx)}
 .msort{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}   /* v35: 카드 제목 위에 배치 */
-.msort-h{font-size:11.5px;font-weight:700;color:var(--sub);margin-bottom:7px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
-.msort-h span{font-weight:500}
 .msort-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .msort-b button{min-height:40px;padding:7px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12.5px;font-weight:700;line-height:1.3;cursor:pointer;word-break:keep-all}
 .msort-b button.on{background:var(--grad-btn);border-color:transparent;color:#fff}

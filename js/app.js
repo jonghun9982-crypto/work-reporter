@@ -290,16 +290,17 @@ function rMonth(){
      eff  진행률 / 소요시간 순: 진행률(%) ÷ 소요 시간(시간) 값이 작을수록 위. 소요 시간 0(계산 불가)은 맨 아래 */
   var ord=L.slice(),idx={get:function(o){return ord.indexOf(o)}};
   var tie=function(p,q){return (q.h+q.eh)-(p.h+p.eh)||idx.get(p)-idx.get(q)};
-  var SORTS={pri:['우선순위 순',function(p,q){if((p.pri==null)!==(q.pri==null))return p.pri==null?1:-1;return (p.pri!=null&&p.pri!==q.pri)?p.pri-q.pri:tie(p,q)}],
-    prog:['진행률 순',function(p,q){return p.p-q.p||tie(p,q)}],
-    time:['소요시간 순',function(p,q){return (q.h+q.eh)-(p.h+p.eh)||idx.get(p)-idx.get(q)}],
-    eff:['진행률 / 소요시간 순',function(p,q){if((p.eff==null)!==(q.eff==null))return p.eff==null?1:-1;return (p.eff!=null&&p.eff!==q.eff)?p.eff-q.eff:tie(p,q)}]};
+  /* v36: 선택된 버튼을 한 번 더 누르면 역순(st.mRev). 값이 없는 항목(우선순위 미설정 · 소요 0시간)은 역순에서도 맨 아래, 같은 값의 순서는 기본과 같게 */
+  var rv=st.mRev?-1:1;
+  var SORTS={pri:['우선순위 순',function(p,q){if((p.pri==null)!==(q.pri==null))return p.pri==null?1:-1;return (p.pri!=null&&p.pri!==q.pri)?rv*(p.pri-q.pri):tie(p,q)}],
+    prog:['진행률 순',function(p,q){return rv*(p.p-q.p)||tie(p,q)}],
+    time:['소요시간 순',function(p,q){return rv*((q.h+q.eh)-(p.h+p.eh))||idx.get(p)-idx.get(q)}],
+    eff:['진행률 / 소요시간 순',function(p,q){if((p.eff==null)!==(q.eff==null))return p.eff==null?1:-1;return (p.eff!=null&&p.eff!==q.eff)?rv*(p.eff-q.eff):tie(p,q)}]};
   if(!SORTS[st.mSort])st.mSort='time';L.sort(SORTS[st.mSort][1]);
   $('mProjSum').textContent=L.length?'완료 '+cnt+'건'+(act?' · 진행 중 '+act+'건':'')+' · 합계 '+fmtH(sum):'';
   var sk=monthProjects.skip;
-  $('mSort').innerHTML='<div class="msort-h">정렬 <span>'+({pri:'숫자가 작을수록 위 · 미설정은 아래',prog:'진행률이 낮은 순',time:'소요 시간이 큰 순',eff:'진행률 ÷ 소요시간 값이 작을수록 위 · 소요 0시간은 아래'})[st.mSort]+'</span></div>'+
-    '<div class="msort-b">'+['pri','prog','time','eff'].map(function(v){return '<button type="button" class="'+(v===st.mSort?'on':'')+'" data-ms="'+v+'" aria-pressed="'+(v===st.mSort)+'">'+SORTS[v][0]+'</button>'}).join('')+'</div>';
-  [].forEach.call($('mSort').querySelectorAll('[data-ms]'),function(b){b.onclick=function(){st.mSort=b.dataset.ms;st.mN=10;Anim.reset('monthly');rMonth()}});
+  $('mSort').innerHTML='<div class="msort-b">'+['pri','prog','time','eff'].map(function(v){return '<button type="button" class="'+(v===st.mSort?'on':'')+'" data-ms="'+v+'" aria-pressed="'+(v===st.mSort)+'">'+SORTS[v][0]+'</button>'}).join('')+'</div>';
+  [].forEach.call($('mSort').querySelectorAll('[data-ms]'),function(b){b.onclick=function(){var v=b.dataset.ms;if(st.mSort===v)st.mRev=!st.mRev;else{st.mSort=v;st.mRev=false}st.mN=10;Anim.reset('monthly');rMonth()}   /* v36: 같은 버튼 재클릭 = 역순 전환, 다른 버튼 = 그 버튼의 기본 방향 */});
   var lim=st.mN;
   $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o,k){var w=o.p,meta=esc(S.catShort(o.cat)),T=o.h+o.eh;
     if(o.done)meta+=' · 최근 완료 '+esc(mdt(o.last))+(o.n>1?' · '+o.n+'건':'');

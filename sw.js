@@ -1,5 +1,5 @@
-var V='work-reporter-v35';
-var FILES=['./','index.html','css/style.css?v=35','js/ga.js?v=17','js/store.js?v=35','js/anim.js?v=17','js/docx.js?v=17','js/report.js?v=17','js/app.js?v=35','manifest.json?v=17','icon-180.png?v=32','favicon-32.png?v=32','favicon.svg?v=32','js/cloudsync.js?v=32','js/wr-cloud.js?v=35','js/drawer.js?v=32','js/gate.js?v=35','js/settings.js?v=32'];
+var V='work-reporter-v36';
+var FILES=['./','index.html','css/style.css?v=36','js/ga.js?v=17','js/store.js?v=35','js/anim.js?v=17','js/docx.js?v=17','js/report.js?v=17','js/app.js?v=36','manifest.json?v=17','icon-180.png?v=32','favicon-32.png?v=32','favicon.svg?v=32','js/cloudsync.js?v=32','js/wr-cloud.js?v=35','js/drawer.js?v=32','js/gate.js?v=35','js/settings.js?v=32'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){if(e.request.method!=='GET')return;
