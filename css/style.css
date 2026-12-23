@@ -718,3 +718,12 @@ html[data-theme=light] .mpri{background:rgba(32,126,140,.11)}
 .msort-b button.on{background:var(--grad-btn);border-color:transparent;color:#fff}
 /* 버튼 4개는 휴대폰·PC 모두 2×2 (PC는 카드가 2단 배치라 4칸이면 「진행률 / 소요시간 순」이 두 줄로 접힘) */
 
+/* ===== v39: 월간 프로젝트 현황 — 우선순위 배지 + 제목만 ===== */
+#mProjCard>.ct{align-items:baseline}
+#mProjCard .mctt{flex:0 0 auto;white-space:nowrap;font-weight:700}
+#mProjSum{min-width:0;text-align:right;word-break:keep-all}
+#mProj .mp{display:flex;align-items:center;min-height:44px;padding:11px 0}
+#mProj .mpt{width:100%;align-items:center}
+#mProj .mpn{display:flex;align-items:flex-start;gap:8px;width:100%;line-height:1.45}
+#mProj .mpri{flex:none;margin:1px 0 0;min-width:22px;height:22px;border-radius:7px;font-size:11.5px;vertical-align:baseline}
+#mProj .mptt{min-width:0;flex:1 1 auto}

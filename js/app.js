@@ -338,19 +338,9 @@ function rMonth(){
   $('mSort').innerHTML='<div class="msort-b">'+['pri','prog','time','eff'].map(function(v){return '<button type="button" class="'+(v===st.mSort?'on':'')+'" data-ms="'+v+'" aria-pressed="'+(v===st.mSort)+'">'+SORTS[v][0]+'</button>'}).join('')+'</div>';
   [].forEach.call($('mSort').querySelectorAll('[data-ms]'),function(b){b.onclick=function(){var v=b.dataset.ms;if(st.mSort===v)st.mRev=!st.mRev;else{st.mSort=v;st.mRev=false}st.mN=10;Anim.reset('monthly');rMonth()}   /* v36: 같은 버튼 재클릭 = 역순 전환, 다른 버튼 = 그 버튼의 기본 방향 */});
   var lim=st.mN;
-  $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o,k){var w=o.p,meta=esc(S.catShort(o.cat)),T=o.h+o.eh;
-    if(o.done)meta+=' · 최근 완료 '+esc(mdt(o.last))+(o.n>1?' · '+o.n+'건':'');
-    else{var el=o.act&&(S.startD(o.act)>S.today()||String(o.act.start)>nowDT())?'시작 전':fmtH(o.eh)+' 경과';
-      meta+=(o.nd?' · 완료 '+o.nd+'건 · 진행 중 '+o.na+'건':' · 시작 '+esc(mdt(o.act.start)))+' · <span class="mpe">'+el+'</span>'+(o.nd?' · 완료 '+fmtH(o.h):'')}
-    if(o.def)meta+=' · 기본 2시간 '+o.def+'건 포함';
-    var effTx=o.eff==null?'—':fmtEff(o.eff);
-    var stats='<div class="mps"><span class="mpsb'+(o.pri?' on':'')+'"><small>우선순위</small><b>'+(o.pri?o.pri:'—')+'</b></span>'+
-      '<span class="mpsb'+(o.done?'':' run')+'"><small>진행률</small><b>'+o.p+'%'+(o.done&&o.dlg===o.n?' <i>위임</i>':'')+'</b></span>'+
-      '<span class="mpsb"><small>소요시간</small><b>'+(T>0?fmtH(T):'0분')+'</b></span>'+
-      '<span class="mpsb eff'+(st.mSort==='eff'?' hi':'')+'" title="진행률 ÷ 소요시간"><small>진행률/시간</small><b>'+effTx+'</b></span></div>';
-    return '<div class="mp'+(o.done?'':' run')+'" data-p="'+o.p+'" data-t="'+T.toFixed(3)+'" data-pri="'+(o.pri||'')+'" data-eff="'+(o.eff==null?'':o.eff.toFixed(4))+'"><div class="mpt"><span class="mpn">'+(o.pri?'<em class="mpri" aria-label="우선순위 '+o.pri+'">'+o.pri+'</em>':'')+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span></div>'+
-      stats+'<div class="mpm">'+meta+'</div>'+
-      '<i class="mpb"><b data-a="w" data-k="mp'+k+'" data-v="'+w+'" data-d="'+(k*40)+'" style="width:'+w+'%;background:'+ccOf(o.cat)+'"></b></i></div>'}).join('')+
+  /* v39: 각 항목은 왼쪽 우선순위 숫자 배지(설정된 항목만)와 프로젝트 제목만 표시 — 4칸 지표·분류/날짜 메타 줄·진행률 막대 제거. 정렬 계산은 그대로 */
+  $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o){var T=o.h+o.eh;
+    return '<div class="mp'+(o.done?'':' run')+'" data-p="'+o.p+'" data-t="'+T.toFixed(3)+'" data-pri="'+(o.pri||'')+'" data-eff="'+(o.eff==null?'':o.eff.toFixed(4))+'"><div class="mpt"><span class="mpn">'+(o.pri?'<em class="mpri" aria-label="우선순위 '+o.pri+'">'+o.pri+'</em>':'')+'<span class="mptt">'+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span></span></div></div>'}).join('')+
     moreBar('m',L.length,Math.min(lim,L.length),10,'개'):'<div class="empty">이 달에 완료하거나 진행한 프로젝트가 없어요</div>';
   if(sk)$('mProj').insertAdjacentHTML('beforeend','<button type="button" class="fixnote" data-go2="data">시간 보완이 필요한 예전 기록 '+sk+'건은 빠져 있어요 · 보완하기 ›</button>');
   [].forEach.call($('mProj').querySelectorAll('[data-go2]'),function(b){b.onclick=function(){if(window.WRSettings&&WRSettings.openRow){WRSettings.openRow('fix');return}show('data')}});
