@@ -60,8 +60,8 @@ function write(M,opt){opt=opt||{};if(S.inMem&&S.inMem())S.memStop();var db=S.dat
  if(opt.replace){db.items=db.items.filter(function(it){return !it.sample});S.save()}   // v28: 클라우드 사본으로 바꿀 때 예시 항목은 남기지 않음
  S.load();refresh();return Promise.resolve()}
 // 편집 중이면(입력칸·시트 열림) 끝난 뒤에 화면을 다시 그려요
-function busyUI(){var a=document.activeElement,sb=document.getElementById('sheetBg'),cd=document.getElementById('catDlg'),pd=document.getElementById('priDlg');
- return (a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!(a.closest&&a.closest('.cs')))||(sb&&!sb.hidden)||(cd&&!cd.hidden)||(pd&&!pd.hidden)}   /* v35: 우선순위 창이 열려 있으면 다시 그리지 않음 */
+function busyUI(){var a=document.activeElement,sb=document.getElementById('sheetBg'),cd=document.getElementById('catDlg'),pd=document.getElementById('priPop');
+ return (a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!(a.closest&&a.closest('.cs')))||(sb&&!sb.hidden)||(cd&&!cd.hidden)||(pd&&!pd.hidden)}   /* v35: 우선순위 창이 열려 있으면 다시 그리지 않음 · v37: 작은 메뉴 #priPop */
 function refresh(){clearTimeout(pending);if(busyUI()){pending=setTimeout(refresh,1500);return}try{window.WR&&window.WR.render()}catch(e){}}
 // 저장 키가 바뀌면 알려 줌 (값·형식은 손대지 않음)
 var set=Storage.prototype.setItem,del=Storage.prototype.removeItem;

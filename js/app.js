@@ -47,7 +47,7 @@ function stampFor(day){return day===S.today()?nowDT():day+'T'+S.nowHM()}
 /* ---------- 탭 (v13: 5개) ---------- */
 var VIEWS=['projects','weekly','monthly','avg','data'];
 function show(v){
-  closeFontPop();if(VIEWS.indexOf(v)<0)v='projects';st.view=v;Anim.reset(v);
+  closeFontPop();closePri();if(VIEWS.indexOf(v)<0)v='projects';   /* v37: 탭 전환 시 우선순위 메뉴 닫음 */st.view=v;Anim.reset(v);
   VIEWS.forEach(function(k){$(k).classList.toggle('on',k===v)});
   [].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.v===v)});
   document.body.classList.toggle('wr-on-data',v==='data');   // v30: 설정 화면에서는 ☰ 줄을 숨김
@@ -84,19 +84,55 @@ function byPri(get){return function(list){return list.map(function(x,i){return {
   if(a.p==null&&b.p==null)return a.i-b.i;if(a.p==null)return 1;if(b.p==null)return -1;return a.p-b.p||a.i-b.i}).map(function(o){return o.x})}}
 function priBtn(id,it,title){var p=priOf(it);
   return '<button type="button" class="pbtn'+(p?' set':'')+'" data-pri="'+esc(id)+'" aria-haspopup="dialog" aria-label="'+esc(title)+' 우선순위 '+(p?p+' · 바꾸기':'설정')+'" title="우선순위 설정">'+(p?'<small>순위</small>'+p:'순위 +')+'</button>'}
-var priCur=null,priBack=null;
-function openPri(id){var it=S.get(id);if(!it||!$('priDlg'))return;priCur=id;priBack=document.activeElement;
-  var p=priOf(it);$('priName').textContent=it.title;$('priErr').textContent='';$('priIn').value=p||'';
-  $('priGrid').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<button type="button" class="pg'+(p===n?' on':'')+'" data-pn="'+n+'" aria-pressed="'+(p===n)+'">'+n+'</button>'}).join('');
-  $('priClear').hidden=!p;$('priDlg').hidden=false;
-  [].forEach.call($('priGrid').children,function(b){b.onclick=function(){applyPri(+b.dataset.pn)}})}
-function closePri(){if(!$('priDlg'))return;$('priDlg').hidden=true;priCur=null;try{if(priBack&&priBack.focus&&document.contains(priBack))priBack.focus({preventScroll:true})}catch(e){}priBack=null}
+/* v37: 버튼 바로 아래 1~10 · 해제 작은 메뉴. 누르면 바로 적용·닫힘 */
+var priCur=null,priBtnEl=null,priOpenedAt=0;
+function priPopOpen(){var p=$('priPop');return !!(p&&!p.hidden)}
+function priAnchor(){if(!priCur)return null;var L=document.querySelectorAll('#projects .pbtn[data-pri]'),k;
+  for(k=0;k<L.length;k++)if(L[k].dataset.pri===priCur&&L[k].offsetParent!==null)return L[k];return null}
+function openPri(id,btn){var it=S.get(id),p=$('priPop');if(!it||!p)return;
+  if(priPopOpen()&&priCur===id){closePri(true);return}   /* 같은 버튼 다시 누르면 닫힘 */
+  [].forEach.call(document.querySelectorAll('#projects .pbtn[aria-expanded=true]'),function(x){x.setAttribute('aria-expanded','false')});   /* 다른 버튼으로 옮길 때 이전 버튼 표시 해제 */
+  priCur=id;priBtnEl=btn||null;priOpenedAt=Date.now();
+  var pv=priOf(it);
+  $('priPopGrid').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<button type="button" class="ppn'+(pv===n?' on':'')+'" data-pn="'+n+'" aria-pressed="'+(pv===n)+'" aria-label="우선순위 '+n+'">'+n+'</button>'}).join('');
+  [].forEach.call($('priPopGrid').children,function(b){b.onclick=function(ev){ev.stopPropagation();applyPri(+b.dataset.pn)}});
+  p.setAttribute('aria-label',it.title+' 우선순위 고르기');
+  p.hidden=false;placePri();
+  if(btn)btn.setAttribute('aria-expanded','true')}
+function placePri(){var p=$('priPop');if(!priPopOpen())return;
+  var btn=priAnchor();if(!btn){closePri();return}priBtnEl=btn;
+  var r=btn.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight,m=8,gap=6;
+  var tabs=$('tabs'),tb=tabs&&tabs.offsetParent!==null?tabs.getBoundingClientRect().top:vh,bottom=Math.min(vh,tb)-m;
+  if(r.bottom<0||r.top>vh){closePri();return}   /* 버튼이 화면 밖으로 스크롤되면 닫음 */
+  var pw=p.offsetWidth,ph=p.offsetHeight;
+  var left=r.right-pw;   /* 버튼 오른쪽 끝에 맞춤 (버튼이 카드 오른쪽에 있음) */
+  left=Math.max(m,Math.min(left,vw-m-pw));
+  var top=r.bottom+gap,up=false;
+  if(top+ph>bottom){var t2=r.top-gap-ph;if(t2>=m){top=t2;up=true}else top=Math.max(m,bottom-ph)}
+  p.style.left=Math.round(left)+'px';p.style.top=Math.round(top)+'px';p.classList.toggle('up',up)}
+function closePri(focus){var p=$('priPop');if(!p)return;var was=!p.hidden;p.hidden=true;p.classList.remove('up');
+  var b=priBtnEl;priCur=null;priBtnEl=null;
+  [].forEach.call(document.querySelectorAll('#projects .pbtn[aria-expanded=true]'),function(x){x.setAttribute('aria-expanded','false')});
+  if(focus&&was&&b&&b.focus&&document.contains(b)){try{b.focus({preventScroll:true})}catch(e){}}}
 function applyPri(v){var id=priCur,it=S.get(id);if(!it)return closePri();
-  var r=S.setPriority(id,v);if(r.error){$('priErr').textContent='1~'+S.PRI_MAX+' 사이 숫자만 넣을 수 있어요';return}
+  var r=S.setPriority(id,v);if(r.error)return;
   closePri();rProj();
+  var nb=priFindBtn(id);if(nb){try{nb.focus({preventScroll:true})}catch(e){}}
   toast(r.priority?'「'+it.title+'」 우선순위 '+r.priority+' · 숫자가 작을수록 위로':'「'+it.title+'」 우선순위를 해제했어요')}
+function priFindBtn(id){var L=document.querySelectorAll('#projects .pbtn[data-pri]'),k;for(k=0;k<L.length;k++)if(L[k].dataset.pri===id)return L[k];return null}
 function bindPri(){
-  [].forEach.call(document.querySelectorAll('#projects .pbtn'),function(b){b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openPri(b.dataset.pri)}})}
+  [].forEach.call(document.querySelectorAll('#projects .pbtn'),function(b){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');
+    b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openPri(b.dataset.pri,b)}});
+  if(priPopOpen())placePri()}   /* 화면을 다시 그리면 버튼 위치가 바뀔 수 있어 다시 맞춤 */
+function bindPriPop(){var p=$('priPop');if(!p||p.dataset.bound)return;p.dataset.bound='1';
+  $('priPopClear').onclick=function(ev){ev.stopPropagation();applyPri(null)};
+  p.onclick=function(ev){ev.stopPropagation()};
+  on(document,'click',function(e){if(!priPopOpen())return;if(p.contains(e.target))return;if(e.target.closest&&e.target.closest('#projects .pbtn'))return;closePri()});
+  on(document,'keydown',function(e){if(e.key==='Escape'&&priPopOpen())closePri(true)});
+  var onScroll=function(){if(!priPopOpen())return;if(Date.now()-priOpenedAt<350){placePri();return}closePri()};
+  window.addEventListener('scroll',onScroll,{passive:true,capture:true});
+  window.addEventListener('resize',function(){if(priPopOpen())placePri()});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){if(priPopOpen())placePri()})}
 function pcard(it){var op=!!st.open[it.id],p=it.progress;
   var q=[25,50,75,100].map(function(v){return '<button type="button" class="q'+(p>=v?' on':'')+(v===100?' q100':'')+'" data-q="'+v+'" aria-label="'+v+'%로 기록">'+v+'</button>'}).join('');
   var det=op?'<div class="pdet"><div class="meta"><span class="chip'+(S.isActiveCat(it.cat)?'':' gone')+'">'+esc(it.cat)+'</span>'+(it.sub?'<span>'+esc(it.sub)+'</span>':'')+'<span>'+esc(it.status)+'</span></div>'+
@@ -543,16 +579,8 @@ function bind(){
       catch(e){out.textContent='가져오기 실패: '+e.message}inp.value='';rData()};rd.readAsText(f,'utf-8')};
   $('catAdd').onclick=function(){catDialog('add','')};
   $('catReset').onclick=function(){if(!confirm('분류 버튼을 모두 비울까요? 기록은 그대로예요.'))return;S.saveCats([]);rCats();drawCats();toast('분류 버튼을 비웠어요')};
-  /* v35: 우선순위 창 */
-  if($('priDlg')){
-    $('priOk').onclick=function(){var v=$('priIn').value.trim();if(!v){$('priErr').textContent='숫자를 넣거나 위의 숫자를 눌러 주세요';return}if(!/^\d+$/.test(v)||!S.normPri(v)){$('priErr').textContent='1~'+S.PRI_MAX+' 사이 숫자만 넣을 수 있어요';return}applyPri(+v)};
-    $('priIn').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();$('priOk').click()}};
-    $('priIn').oninput=function(){$('priErr').textContent=''};
-    $('priClear').onclick=function(){applyPri(null)};
-    $('priCancel').onclick=closePri;
-    $('priDlg').onclick=function(ev){if(ev.target===this)closePri()};
-    on(document,'keydown',function(e){if(e.key==='Escape'&&!$('priDlg').hidden)closePri()});
-  }
+  /* v37: 우선순위 작은 메뉴 */
+  bindPriPop();
   $('cdOk').onclick=catDlgOk;$('cdCancel').onclick=function(){$('catDlg').hidden=true;st.cdlg=null};
   $('catDlg').onclick=function(ev){if(ev.target===this){this.hidden=true;st.cdlg=null}};
   $('cdIn').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();catDlgOk()}};

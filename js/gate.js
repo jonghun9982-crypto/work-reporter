@@ -77,7 +77,7 @@ setInterval(tick,250);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
 
 /* ---------- 로그인 전 · 불러오기 전 데이터 동작 막기 ---------- */
-var WRITE_SEL=['#projects [data-q]','#projects [data-act=dele]','#projects [data-act=hold]','#projects [data-act=reopen]','#projects [data-act=ed]','#projects [data-act=trash]','#projects .pbtn','#priDlg button',
+var WRITE_SEL=['#projects [data-q]','#projects [data-act=dele]','#projects [data-act=hold]','#projects [data-act=reopen]','#projects [data-act=ed]','#projects [data-act=trash]','#projects .pbtn','#priPop button',
  '#fixList [data-act]','#fixDone [data-act]','#fixAuto','#aUnify','#catAdd','#catReset','#catCard [data-act]','#sampleAdd','#sampleDel','#allDel','[data-sample-tog]','#edDel','#edResume','#cdOk',
  '#exJson','#exCsv','#imFile','label:has(#imFile)','[data-dl]','#mDocx','#docxBtn','#rpDocx','#noteTa','#dayNote','textarea[data-note]',
  '#mDoc','#pfName','#pfPos','#pfTeam','#pfDept','#profileCard input','#profileCard textarea'].join(',');

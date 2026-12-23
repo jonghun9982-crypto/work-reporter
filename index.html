@@ -116,7 +116,7 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 <link rel="apple-touch-icon" href="icon-180.png?v=32">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=32">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=32">
-<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
 <div id="wrSplash" aria-hidden="true"><img src="icon-180.png?v=32" alt="" width="96" height="96"><div class="wr-spin"></div></div>
@@ -260,18 +260,10 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
   </div>
 </div>
 <div class="fpop" id="fontPop" role="menu" aria-label="앱 폰트 선택" hidden></div>
-<!-- v35: 우선순위 설정 창 -->
-<div class="sheet-bg dlg-bg" id="priDlg" hidden>
-  <div class="dlg pridlg" role="dialog" aria-modal="true" aria-labelledby="priTitle">
-    <div class="ct" id="priTitle">우선순위 설정</div>
-    <div class="small priname" id="priName"></div>
-    <div class="prigrid" id="priGrid" role="group" aria-label="우선순위 숫자 고르기"></div>
-    <label class="lb" for="priIn">직접 입력 (1~999)</label>
-    <div class="prirow"><input type="text" id="priIn" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="예: 12" autocomplete="off"><button type="button" class="pri" id="priOk">적용</button></div>
-    <div class="cderr" id="priErr"></div>
-    <div class="small prihint">숫자가 <b>작을수록 높은 순위</b>로 목록 위쪽에 보여요. 숫자를 누르면 바로 적용돼요.</div>
-    <div class="sbtns pribtns"><button type="button" id="priClear">우선순위 해제</button><button type="button" id="priCancel">닫기</button></div>
-  </div>
+<!-- v37: 우선순위 1~10 · 해제 작은 메뉴 (버튼 바로 아래) -->
+<div class="pripop" id="priPop" role="dialog" aria-label="우선순위 고르기" hidden>
+  <div class="pripop-g" id="priPopGrid" role="group" aria-label="우선순위 숫자 1~10"></div>
+  <button type="button" class="pripop-c" id="priPopClear">해제</button>
 </div>
 <div class="toast" id="toast" hidden></div>
 <script src="js/ga.js?v=17"></script>
@@ -279,11 +271,11 @@ html[data-theme=light] #wrSplash img{box-shadow:0 6px 20px rgba(15,23,42,.18)}
 <script src="js/anim.js?v=17"></script>
 <script src="js/docx.js?v=17"></script>
 <script src="js/report.js?v=17"></script>
-<script src="js/app.js?v=36"></script>
+<script src="js/app.js?v=37"></script>
 <script src="js/cloudsync.js?v=32"></script>
 <script src="js/drawer.js?v=32"></script>
-<script src="js/wr-cloud.js?v=35"></script>
-<script src="js/gate.js?v=35"></script>
+<script src="js/wr-cloud.js?v=37"></script>
+<script src="js/gate.js?v=37"></script>
 <script src="js/settings.js?v=32"></script>
 </body>
 </html>
