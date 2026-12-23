@@ -25,7 +25,7 @@ function applyTheme(){var m=themePref(),l=m==='light'||(m==='auto'&&MQL&&MQL.mat
 function setTheme(m){try{localStorage.setItem(TKEY,m)}catch(e){}applyTheme();VIEWS.forEach(function(v){Anim.reset(v)});render()}
 function N(v,o){o=o||{};return '<span data-a="num" data-v="'+v+'"'+(o.dec?' data-dec="'+o.dec+'"':'')+(o.suf?' data-suf="'+o.suf+'"':'')+'>'+v+(o.suf||'')+'</span>'}
 function anim(id){Anim.run($(id),id)}
-var st={view:'projects',open:{},doneN:10,catOpen:false,mSort:'asc',mN:10,asel:{},aq:'',aN:30,fN:5,day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.catList()[0],ed:null};
+var st={view:'projects',open:{},doneN:10,catOpen:false,mSort:'time',mN:10,asel:{},aq:'',aN:30,fN:5,day:S.today(),week:S.monday(S.today()),month:S.today().slice(0,7),addCat:S.catList()[0],ed:null};
 try{var lc=localStorage.getItem('workreporter.lastCat');if(S.catList().indexOf(lc)>=0)st.addCat=lc}catch(e){}
 function ccOf(c){return P.CC[c]||S.catColor(c)}
 function oldMark(c){return S.isActiveCat(c)?'':' <em class="oldc">이전 분류</em>'}
@@ -78,12 +78,31 @@ function openItems(){return S.liveItems().filter(function(it){return !S.isDone(i
 function byStartDesc(a,b){return String(b.start).localeCompare(String(a.start))||String(b.createdAt).localeCompare(String(a.createdAt))}
 function byDoneDesc(a,b){return String(b.doneAt).localeCompare(String(a.doneAt))||String(b.start).localeCompare(String(a.start))}
 function elTxt(it){return S.startD(it)>S.today()||it.start>nowDT()?'시작 전':fmtH(S.spentH(it))+' 경과'}
+/* ---------- v35: 우선순위 ---------- */
+function priOf(it){return S.priorityOf?S.priorityOf(it):null}
+function byPri(get){return function(list){return list.map(function(x,i){return {x:x,i:i,p:get(x)}}).sort(function(a,b){
+  if(a.p==null&&b.p==null)return a.i-b.i;if(a.p==null)return 1;if(b.p==null)return -1;return a.p-b.p||a.i-b.i}).map(function(o){return o.x})}}
+function priBtn(id,it,title){var p=priOf(it);
+  return '<button type="button" class="pbtn'+(p?' set':'')+'" data-pri="'+esc(id)+'" aria-haspopup="dialog" aria-label="'+esc(title)+' 우선순위 '+(p?p+' · 바꾸기':'설정')+'" title="우선순위 설정">'+(p?'<small>순위</small>'+p:'순위 +')+'</button>'}
+var priCur=null,priBack=null;
+function openPri(id){var it=S.get(id);if(!it||!$('priDlg'))return;priCur=id;priBack=document.activeElement;
+  var p=priOf(it);$('priName').textContent=it.title;$('priErr').textContent='';$('priIn').value=p||'';
+  $('priGrid').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<button type="button" class="pg'+(p===n?' on':'')+'" data-pn="'+n+'" aria-pressed="'+(p===n)+'">'+n+'</button>'}).join('');
+  $('priClear').hidden=!p;$('priDlg').hidden=false;
+  [].forEach.call($('priGrid').children,function(b){b.onclick=function(){applyPri(+b.dataset.pn)}})}
+function closePri(){if(!$('priDlg'))return;$('priDlg').hidden=true;priCur=null;try{if(priBack&&priBack.focus&&document.contains(priBack))priBack.focus({preventScroll:true})}catch(e){}priBack=null}
+function applyPri(v){var id=priCur,it=S.get(id);if(!it)return closePri();
+  var r=S.setPriority(id,v);if(r.error){$('priErr').textContent='1~'+S.PRI_MAX+' 사이 숫자만 넣을 수 있어요';return}
+  closePri();rProj();
+  toast(r.priority?'「'+it.title+'」 우선순위 '+r.priority+' · 숫자가 작을수록 위로':'「'+it.title+'」 우선순위를 해제했어요')}
+function bindPri(){
+  [].forEach.call(document.querySelectorAll('#projects .pbtn'),function(b){b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openPri(b.dataset.pri)}})}
 function pcard(it){var op=!!st.open[it.id],p=it.progress;
   var q=[25,50,75,100].map(function(v){return '<button type="button" class="q'+(p>=v?' on':'')+(v===100?' q100':'')+'" data-q="'+v+'" aria-label="'+v+'%로 기록">'+v+'</button>'}).join('');
   var det=op?'<div class="pdet"><div class="meta"><span class="chip'+(S.isActiveCat(it.cat)?'':' gone')+'">'+esc(it.cat)+'</span>'+(it.sub?'<span>'+esc(it.sub)+'</span>':'')+'<span>'+esc(it.status)+'</span></div>'+
     '<div class="when">시작 '+esc(mdt(it.start))+(it.due?' · 마감 '+esc(mdt(it.due)):'')+'</div>'+(it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'')+
     '<div class="pbtns"><button type="button" class="mini" data-act="ed">수정</button><button type="button" class="mini" data-act="dele">위임 처리</button><button type="button" class="mini" data-act="hold">'+(it.status==='보류'?'보류 풀기':'보류')+'</button></div></div>':'';
-  return '<div class="card pc'+(op?' open':'')+'" data-id="'+it.id+'"><div class="pt"><div class="pn">'+esc(it.title)+'</div><button type="button" class="ptog" aria-expanded="'+op+'">'+(op?'숨기기 ▴':'펼치기 ▾')+'</button></div>'+
+  return '<div class="card pc'+(op?' open':'')+'" data-id="'+it.id+'"><div class="pt"><div class="pn">'+esc(it.title)+'</div>'+priBtn(it.id,it,it.title)+'<button type="button" class="ptog" aria-expanded="'+op+'">'+(op?'숨기기 ▴':'펼치기 ▾')+'</button></div>'+
     pbar(p,'p'+it.id)+'<div class="pq">'+q+'<span class="el" data-el="'+it.id+'">'+elTxt(it)+'</span></div>'+det+'</div>'}
 function susProg(g){var l=g.items[g.items.length-1];return S.isDone(l)?S.preOf(l).p:l.progress}
 function scard(g){var op=!!st.open['s'+g.id],f=g.items[0],p=susProg(g);
@@ -91,7 +110,7 @@ function scard(g){var op=!!st.open['s'+g.id],f=g.items[0],p=susProg(g);
   var det=op?'<div class="pdet"><div class="meta"><span class="chip'+(S.isActiveCat(g.cat)?'':' gone')+'">'+esc(g.cat)+'</span><span>예전 기록 '+g.items.length+'건</span></div>'+
     '<div class="when">기록일 '+g.days.map(md).join(' · ')+'</div><div class="when">25·50·75 = 이어서 진행 · 100 = 지금 완료</div>'+
     '<div class="pbtns"><button type="button" class="mini" data-act="gofix">시작·종료 일시 넣기 ›</button><button type="button" class="trash" data-act="trash" aria-label="폐기" title="폐기">'+TRASH+'</button></div></div>':'';
-  return '<div class="card pc sus'+(op?' open':'')+'" data-gid="'+g.id+'"><div class="pt"><div class="pn">'+esc(g.title)+'<em class="susp" data-act="gofix" role="button">보완 필요</em></div><button type="button" class="ptog" aria-expanded="'+op+'">'+(op?'숨기기 ▴':'펼치기 ▾')+'</button></div>'+
+  return '<div class="card pc sus'+(op?' open':'')+'" data-gid="'+g.id+'"><div class="pt"><div class="pn">'+esc(g.title)+'<em class="susp" data-act="gofix" role="button">보완 필요</em></div>'+priBtn(g.id,f,g.title)+'<button type="button" class="ptog" aria-expanded="'+op+'">'+(op?'숨기기 ▴':'펼치기 ▾')+'</button></div>'+
     pbar(p,'s'+g.id)+'<div class="pq">'+q+'<span class="el" data-sel="'+g.id+'">'+fmtH(S.hoursBetween(f.start,nowDT()))+' 경과</span></div>'+det+'</div>'}
 function goFix(id){if(!(window.WRSettings&&WRSettings.open))show('data');setTimeout(function(){var x=document.querySelector('#fixList .fx[data-id="'+id+'"]')||$('fixCard');if(x)x.scrollIntoView({block:'center'})},40)}
 function trashGroup(id,then){var g=S.groupOf(id);if(!g)return;
@@ -104,9 +123,11 @@ function drow(it){var op=!!st.open['d'+it.id],sus=st.sus&&st.sus[it.id];
       '<div class="pbtns"><button type="button" class="mini" data-act="reopen">다시 열기</button><button type="button" class="mini" data-act="ed">수정</button></div></div>':'')+'</div>'}
 function rProj(){syncSampleBtn();st.sus=S.suspectIds();
   var all=openItems(),hold=all.filter(function(it){return it.status==='보류'}).sort(byStartDesc),act=all.filter(function(it){return it.status!=='보류'}).sort(byStartDesc);
+  /* v35: 우선순위 숫자가 작을수록 위로, 미설정은 아래(기존 순서), 같은 숫자는 기존 순서 */
+  var priSort=byPri(function(x){return priOf(x.items?x.items[0]:x)});act=priSort(act);hold=priSort(hold);
   var done=S.liveItems().filter(function(it){return S.isDone(it)&&!S.isJoined(it)}).sort(byDoneDesc),td=S.today(),tdn=done.filter(function(it){return S.dOf(it.doneAt)===td}).length;
   var x=d(td);$('pSub').textContent=(x.getMonth()+1)+'월 '+x.getDate()+'일 ('+WD[x.getDay()]+') · 진행 중 '+(act.length+S.suspects().length)+'건 · 오늘 완료 '+tdn+'건';
-  var SG=S.suspects();$('pOpenN').textContent=act.length+SG.length;drawCats();
+  var SG=priSort(S.suspects());$('pOpenN').textContent=act.length+SG.length;drawCats();
   $('pList').innerHTML=(act.length?act.map(pcard).join(''):(SG.length?'':'<div class="card"><div class="empty">진행 중인 프로젝트가 없어요. 위에서 이름만 적고 추가해 주세요.</div></div>'))+
     (SG.length?'<div class="sush">보완 필요 '+SG.length+'건 <span>예전 기록 · 2주 안에 다시 나온 업무</span></div>'+SG.map(scard).join(''):'');
   var ho=false;try{ho=localStorage.getItem('workreporter.holdOpen')==='1'}catch(e){}
@@ -139,6 +160,7 @@ function rProj(){syncSampleBtn();st.sus=S.suspectIds();
     r.querySelector('.dtb').onclick=function(){st.open['d'+id]=!st.open['d'+id];rProj()};
     [].forEach.call(r.querySelectorAll('[data-act]'),function(b){b.onclick=function(){if(b.dataset.act==='ed')return openEd(id);
       var x=S.toggle(id,nowDT());delete st.open['d'+id];toast('다시 열었어요 · '+(x&&x.item?x.item.progress:0)+'%');rProj()}})});
+  bindPri();
   anim('projects');
 }
 // 경과 시간은 30초마다 다시 계산 (화면 전체를 다시 그리지 않음)
@@ -240,11 +262,14 @@ function monthProjects(a,b){var g={},sus=S.suspectIds(),now=nowDT();monthProject
   S.liveItems().forEach(function(it){if(S.isJoined(it))return;var dn=S.isDone(it);
     if(sus[it.id]){if(dn){var d0=S.dOf(it.doneAt);if(d0>=a&&d0<=b)monthProjects.skip++}return}
     if(dn){var dd=S.dOf(it.doneAt);if(dd<a||dd>b)return}else if(!monthActive(it,a,b))return;
-    var k=S.tkey(it.title,'');var o=g[k]=g[k]||{title:it.title,cat:it.cat,n:0,h:0,last:'',first:'',def:0,ids:[],nd:0,na:0,ps:0,eh:0,act:null,dlg:0};
+    var k=S.tkey(it.title,'');var o=g[k]=g[k]||{title:it.title,cat:it.cat,n:0,h:0,last:'',first:'',def:0,ids:[],nd:0,na:0,ps:0,eh:0,act:null,dlg:0,pri:null,priDone:null};
+    /* v35: 묶음 우선순위 = 진행 중인 건의 우선순위(여럿이면 가장 작은 숫자), 진행 중인 건이 없으면 완료 건의 우선순위 */
+    var pv=priOf(it);if(pv){if(dn){if(o.priDone==null||pv<o.priDone)o.priDone=pv}else if(o.pri==null||pv<o.pri)o.pri=pv}
     var key=dn?String(it.doneAt):String(it.start||'');if(!o.first||key<o.first)o.first=key;o.n++;o.ids.push(it.id);
     if(dn){o.nd++;o.ps+=100;o.h+=S.durH(it);if(isDef(it))o.def++;if(it.status==='위임')o.dlg++;if(String(it.doneAt)>o.last){o.last=it.doneAt;o.title=it.title;o.cat=it.cat}}
     else{o.na++;o.ps+=Math.max(0,Math.min(99,+it.progress||0));var e=S.startD(it)>S.today()||String(it.start)>now?0:S.spentH(it);o.eh+=e;if(!o.act||String(it.start)>String(o.act.start))o.act=it;if(!o.last){o.title=it.title;o.cat=it.cat}}});
-  return Object.keys(g).map(function(k){var o=g[k];o.p=o.na?Math.round(o.ps/o.n):100;o.done=!o.na;return o})}
+  return Object.keys(g).map(function(k){var o=g[k];o.p=o.na?Math.round(o.ps/o.n):100;o.done=!o.na;if(o.pri==null)o.pri=o.priDone;o.t=o.h+o.eh;o.eff=o.t>0?o.p/o.t:null;return o})}
+function fmtEff(v){if(v>=100)return String(Math.round(v));var t=v>=10?v.toFixed(1):v.toFixed(2);return t.replace(/0+$/,'').replace(/\.$/,'')}
 function rMonth(){
   var ym=st.month,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),a=ym+'-01',b=ym+'-'+S.pad(last),R=S.stats(a,b),rd=S.touchDays(a,b),rec={};rd.forEach(function(x){rec[x]=1});
   $('mTitle').textContent=(y!==new Date().getFullYear()?y+'년 ':'')+m+'월';
@@ -258,24 +283,36 @@ function rMonth(){
   $('mCal').innerHTML=h;
   $('mHeatLeg').innerHTML=['0~40%','41~70%','71~90%','91% 이상'].map(function(t,k){return '<span><i style="background:'+HEAT[k]+'"></i>'+t+'</span>'}).join('');
   var L=monthProjects(a,b),sum=L.reduce(function(s,o){return s+o.h},0),cnt=L.reduce(function(s,o){return s+o.nd},0),act=L.reduce(function(s,o){return s+o.na},0);
-  // 정렬: 진행 중 묶음도 함께 — 월초→월말 = 이 달 첫 기록(완료 일시·진행 중은 시작 일시), 소요 시간 = 완료 소요+진행 경과, 완료 최신순 = 완료 묶음 먼저(최신순) 뒤에 진행 중(최근 시작순)
-  var SORTS={asc:['월초→월말',function(p,q){return String(p.first).localeCompare(String(q.first))||String(p.title).localeCompare(String(q.title))}],
-    time:['소요 시간 순',function(p,q){return (q.h+q.eh)-(p.h+p.eh)||String(q.last).localeCompare(String(p.last))}],
-    recent:['완료 최신순',function(p,q){if(!!p.last!==!!q.last)return p.last?-1:1;return p.last?String(q.last).localeCompare(String(p.last)):String(q.act.start).localeCompare(String(p.act.start))}]};
-  if(!SORTS[st.mSort])st.mSort='asc';L.sort(SORTS[st.mSort][1]);
+  /* v35 정렬 (카드 하단 버튼 4개)
+     pri  우선순위 순: 우선순위 숫자가 작을수록 위, 미설정은 아래
+     prog 진행률 순: 진행률이 낮은 순 (먼저 챙겨야 할 업무가 위)
+     time 소요시간 순: 소요 시간이 큰 순 (기존 「소요 시간 순」과 같음, 기본값)
+     eff  진행률 / 소요시간 순: 진행률(%) ÷ 소요 시간(시간) 값이 작을수록 위. 소요 시간 0(계산 불가)은 맨 아래 */
+  var ord=L.slice(),idx={get:function(o){return ord.indexOf(o)}};
+  var tie=function(p,q){return (q.h+q.eh)-(p.h+p.eh)||idx.get(p)-idx.get(q)};
+  var SORTS={pri:['우선순위 순',function(p,q){if((p.pri==null)!==(q.pri==null))return p.pri==null?1:-1;return (p.pri!=null&&p.pri!==q.pri)?p.pri-q.pri:tie(p,q)}],
+    prog:['진행률 순',function(p,q){return p.p-q.p||tie(p,q)}],
+    time:['소요시간 순',function(p,q){return (q.h+q.eh)-(p.h+p.eh)||idx.get(p)-idx.get(q)}],
+    eff:['진행률 / 소요시간 순',function(p,q){if((p.eff==null)!==(q.eff==null))return p.eff==null?1:-1;return (p.eff!=null&&p.eff!==q.eff)?p.eff-q.eff:tie(p,q)}]};
+  if(!SORTS[st.mSort])st.mSort='time';L.sort(SORTS[st.mSort][1]);
   $('mProjSum').textContent=L.length?'완료 '+cnt+'건'+(act?' · 진행 중 '+act+'건':'')+' · 합계 '+fmtH(sum):'';
   var sk=monthProjects.skip;
-  seg($('mSort'),['asc','time','recent'],st.mSort,function(v){st.mSort=v;st.mN=10;Anim.reset('monthly');rMonth()},function(v){return SORTS[v][0]});
+  $('mSort').innerHTML='<div class="msort-h">정렬 <span>'+({pri:'숫자가 작을수록 위 · 미설정은 아래',prog:'진행률이 낮은 순',time:'소요 시간이 큰 순',eff:'진행률 ÷ 소요시간 값이 작을수록 위 · 소요 0시간은 아래'})[st.mSort]+'</span></div>'+
+    '<div class="msort-b">'+['pri','prog','time','eff'].map(function(v){return '<button type="button" class="'+(v===st.mSort?'on':'')+'" data-ms="'+v+'" aria-pressed="'+(v===st.mSort)+'">'+SORTS[v][0]+'</button>'}).join('')+'</div>';
+  [].forEach.call($('mSort').querySelectorAll('[data-ms]'),function(b){b.onclick=function(){st.mSort=b.dataset.ms;st.mN=10;Anim.reset('monthly');rMonth()}});
   var lim=st.mN;
-  $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o,k){var w=o.p,right,meta=esc(S.catShort(o.cat));
-    if(o.done){right='<b class="mph">'+fmtH(o.h)+'</b><em class="mpp">'+(o.dlg===o.n?'위임':'100%')+'</em>';
-      meta+=(st.mSort==='asc'?' · 완료 '+esc(mdt(o.first))+(o.n>1?' ~ '+esc(md(o.last)):''):' · 최근 완료 '+esc(mdt(o.last)))}
-    else{right='<em class="mpp run">진행 '+o.p+'%</em>';
-      var el=o.act&&(S.startD(o.act)>S.today()||String(o.act.start)>nowDT())?'시작 전':fmtH(o.eh)+' 경과';
+  $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o,k){var w=o.p,meta=esc(S.catShort(o.cat)),T=o.h+o.eh;
+    if(o.done)meta+=' · 최근 완료 '+esc(mdt(o.last))+(o.n>1?' · '+o.n+'건':'');
+    else{var el=o.act&&(S.startD(o.act)>S.today()||String(o.act.start)>nowDT())?'시작 전':fmtH(o.eh)+' 경과';
       meta+=(o.nd?' · 완료 '+o.nd+'건 · 진행 중 '+o.na+'건':' · 시작 '+esc(mdt(o.act.start)))+' · <span class="mpe">'+el+'</span>'+(o.nd?' · 완료 '+fmtH(o.h):'')}
     if(o.def)meta+=' · 기본 2시간 '+o.def+'건 포함';
-    return '<div class="mp'+(o.done?'':' run')+'" data-p="'+o.p+'" data-t="'+(o.h+o.eh).toFixed(3)+'"><div class="mpt"><span class="mpn">'+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span><span class="mpr">'+right+'</span></div>'+
-      '<div class="mpm">'+meta+'</div>'+
+    var effTx=o.eff==null?'—':fmtEff(o.eff);
+    var stats='<div class="mps"><span class="mpsb'+(o.pri?' on':'')+'"><small>우선순위</small><b>'+(o.pri?o.pri:'—')+'</b></span>'+
+      '<span class="mpsb'+(o.done?'':' run')+'"><small>진행률</small><b>'+o.p+'%'+(o.done&&o.dlg===o.n?' <i>위임</i>':'')+'</b></span>'+
+      '<span class="mpsb"><small>소요시간</small><b>'+(T>0?fmtH(T):'0분')+'</b></span>'+
+      '<span class="mpsb eff'+(st.mSort==='eff'?' hi':'')+'" title="진행률 ÷ 소요시간"><small>진행률/시간</small><b>'+effTx+'</b></span></div>';
+    return '<div class="mp'+(o.done?'':' run')+'" data-p="'+o.p+'" data-t="'+T.toFixed(3)+'" data-pri="'+(o.pri||'')+'" data-eff="'+(o.eff==null?'':o.eff.toFixed(4))+'"><div class="mpt"><span class="mpn">'+(o.pri?'<em class="mpri" aria-label="우선순위 '+o.pri+'">'+o.pri+'</em>':'')+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span></div>'+
+      stats+'<div class="mpm">'+meta+'</div>'+
       '<i class="mpb"><b data-a="w" data-k="mp'+k+'" data-v="'+w+'" data-d="'+(k*40)+'" style="width:'+w+'%;background:'+ccOf(o.cat)+'"></b></i></div>'}).join('')+
     moreBar('m',L.length,Math.min(lim,L.length),10,'개'):'<div class="empty">이 달에 완료하거나 진행한 프로젝트가 없어요</div>';
   if(sk)$('mProj').insertAdjacentHTML('beforeend','<button type="button" class="fixnote" data-go2="data">시간 보완이 필요한 예전 기록 '+sk+'건은 빠져 있어요 · 보완하기 ›</button>');
@@ -392,7 +429,7 @@ function rFix(){var F=S.fixSummary(),G=S.suspects(),lim=st.fN;
 /* ---------- 앱 폰트 (v14, 키 workreporter.font) ---------- */
 var FKEY='workreporter.font';
 function fontPref(){var k=document.documentElement.getAttribute('data-font')||'system';return (window.WRFONTS||[]).some(function(x){return x.k===k})?k:'system'}
-var FFAM={system:'var(--font-sys)',pretendard:'"Pretendard Variable",Pretendard,var(--font-sys)',dodum:'"Gowun Dodum",var(--font-sys)',serif:'"Gowun Batang","Noto Serif KR","AppleMyungjo","Batang",serif',mono:'"Nanum Gothic Coding","D2Coding",ui-monospace,Menlo,Consolas,monospace'};
+var FFAM={system:'var(--font-sys)',pretendard:'"Pretendard Variable",Pretendard,var(--font-sys)',dodum:'"Gowun Dodum",var(--font-sys)',serif:'"Gowun Batang","Noto Serif KR","AppleMyungjo","Batang",serif',mono:'"Nanum Gothic Coding","D2Coding",ui-monospace,Menlo,Consolas,monospace',sans:'sans-serif'};   /* v35: Sans-serif */
 function setAppFont(k){var L=window.WRFONTS||[],f=L.find(function(x){return x.k===k})||L[0];if(!f)return;
   try{localStorage.setItem(FKEY,f.k)}catch(e){}
   document.documentElement.setAttribute('data-font',f.k);if(window.wrLoadFont)wrLoadFont(f.k);
@@ -505,6 +542,16 @@ function bind(){
       catch(e){out.textContent='가져오기 실패: '+e.message}inp.value='';rData()};rd.readAsText(f,'utf-8')};
   $('catAdd').onclick=function(){catDialog('add','')};
   $('catReset').onclick=function(){if(!confirm('분류 버튼을 모두 비울까요? 기록은 그대로예요.'))return;S.saveCats([]);rCats();drawCats();toast('분류 버튼을 비웠어요')};
+  /* v35: 우선순위 창 */
+  if($('priDlg')){
+    $('priOk').onclick=function(){var v=$('priIn').value.trim();if(!v){$('priErr').textContent='숫자를 넣거나 위의 숫자를 눌러 주세요';return}if(!/^\d+$/.test(v)||!S.normPri(v)){$('priErr').textContent='1~'+S.PRI_MAX+' 사이 숫자만 넣을 수 있어요';return}applyPri(+v)};
+    $('priIn').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();$('priOk').click()}};
+    $('priIn').oninput=function(){$('priErr').textContent=''};
+    $('priClear').onclick=function(){applyPri(null)};
+    $('priCancel').onclick=closePri;
+    $('priDlg').onclick=function(ev){if(ev.target===this)closePri()};
+    on(document,'keydown',function(e){if(e.key==='Escape'&&!$('priDlg').hidden)closePri()});
+  }
   $('cdOk').onclick=catDlgOk;$('cdCancel').onclick=function(){$('catDlg').hidden=true;st.cdlg=null};
   $('catDlg').onclick=function(ev){if(ev.target===this){this.hidden=true;st.cdlg=null}};
   $('cdIn').onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();catDlgOk()}};

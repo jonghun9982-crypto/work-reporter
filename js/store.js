@@ -230,6 +230,13 @@ function toggle(id,when){var it=get(id);if(!it)return null;
   var ps=it.status;var r=update(id,{status:'완료'},when);if(r&&r.item)r.item.prevStatus=ps,save();return r}
 function resume(id){var it=get(id);if(!it)return null;delete it.until;touch(it,today());save();return it} // 예전 줄 이어서 진행
 function remove(id){db.items=db.items.filter(function(e){return e.id!==id});save()}
+/* v35: 우선순위 (선택 항목 priority = 1 이상의 정수, 작을수록 높은 순위). 진행률·상태·진행 기록은 건드리지 않음. 해제하면 항목을 지움 */
+var PRI_MAX=999;
+function normPri(v){if(v===''||v==null||typeof v==='boolean')return null;var n=typeof v==='number'?v:+String(v).trim();return isFinite(n)&&Math.floor(n)===n&&n>=1&&n<=PRI_MAX?n:null}
+function priorityOf(it){return it?normPri(it.priority):null}
+function setPriority(id,v){var it=get(id);if(!it)return {error:'none'};
+  if(v===null||v===''||v===undefined){delete it.priority;save();return {item:it,priority:null}}
+  var n=normPri(v);if(!n)return {error:'bad'};it.priority=n;save();return {item:it,priority:n}}
 function note(date,v){if(v===undefined)return db.notes[date]||'';if(norm(v))db.notes[date]=v;else delete db.notes[date];save()}
 
 
@@ -344,7 +351,7 @@ function parseCSV(t){
 }
 var HEAD={date:['date','날짜','일자'],cat:['category','cat','대분류','분류','구분'],sub:['subcategory','sub','소분류'],text:['task','text','업무','업무내용','내용','업무명','title'],
   done:['done','완료'],status:['status','상태','진행상태'],progress:['progress','진행률'],slot:['slot','시간대','오전오후'],note:['note','메모(일자)','이슈'],
-  start:['start','시작','시작일시'],due:['due','마감','마감일시'],doneAt:['done_at','doneat','완료일시'],memo:['memo','메모'],history:['history','진행기록'],until:['until'],before_done:['before_done','완료전진행률']};
+  start:['start','시작','시작일시'],due:['due','마감','마감일시'],doneAt:['done_at','doneat','완료일시'],memo:['memo','메모'],history:['history','진행기록'],until:['until'],before_done:['before_done','완료전진행률'],priority:['priority','우선순위']};
 function rowsFromCSV(t){
   var rows=parseCSV(t);if(rows.length<2)throw new Error('빈 파일이에요');
   var hd=rows[0].map(function(h){return norm(h).toLowerCase().replace(/\s/g,'')}),ix={};
@@ -361,7 +368,7 @@ function fromItem(x){
   var it={id:uid(),title:title,cat:c.cat,status:s.status,progress:Math.max(0,Math.min(100,Math.round(p))),start:start,due:normDT(x.due,'17:30'),doneAt:normDT(x.doneAt||x.done_at),memo:String(x.memo||''),
     hist:Array.isArray(x.hist)?x.hist.filter(function(h){return h&&normDate(h.d)}).map(function(h){return {d:normDate(h.d),p:+h.p||0,s:STATUSES.indexOf(h.s)>=0?h.s:s.status}}):parseHist(x.history),createdAt:x.createdAt||new Date().toISOString()};
   it.hist.forEach(function(h){if(!h.s)h.s=it.status});
-  if(c.sub)it.sub=c.sub;var u=normDate(x.until);if(u&&!isDone(it))it.until=u;if(x.sample===true||x.sample==='1')it.sample=true;if(x.slot)it.slot=/오후|pm/i.test(x.slot)?'오후':'오전';if(x.carried)it.carried=x.carried;if(x.legacyId)it.legacyId=x.legacyId;if(Array.isArray(x.legacyIds))it.legacyIds=x.legacyIds.slice();if(x.fix13&&typeof x.fix13==='object')it.fix13=JSON.parse(JSON.stringify(x.fix13));if(x.origTitle)it.origTitle=norm(x.origTitle);
+  if(c.sub)it.sub=c.sub;var u=normDate(x.until);if(u&&!isDone(it))it.until=u;if(x.sample===true||x.sample==='1')it.sample=true;if(x.slot)it.slot=/오후|pm/i.test(x.slot)?'오후':'오전';if(x.carried)it.carried=x.carried;if(x.legacyId)it.legacyId=x.legacyId;if(Array.isArray(x.legacyIds))it.legacyIds=x.legacyIds.slice();if(x.fix13&&typeof x.fix13==='object')it.fix13=JSON.parse(JSON.stringify(x.fix13));if(x.origTitle)it.origTitle=norm(x.origTitle);var pr=normPri(x.priority);if(pr)it.priority=pr;   /* v35: 우선순위 (없거나 잘못된 값이면 미설정) */
   var pd=x.preDone||(x.before_done?{p:+String(x.before_done).split(':')[0]||0,s:String(x.before_done).split(':')[1]||''}:null);if(pd&&isDone(it))it.preDone={p:+pd.p||0,s:STATUSES.indexOf(pd.s)>=0?pd.s:(pd.p>0?'진행 중':'진행 전')};
   fixItem(it);return it;
 }
@@ -372,7 +379,7 @@ function importText(text){
     else{arr=Array.isArray(j)?j:(j.entries||[]);arr.forEach(function(e){var x={date:e.date,text:e.text!=null?e.text:e.task,cat:e.cat!=null?e.cat:e.category,sub:e.sub||e.subcategory||'',
       done:e.done===true?'1':'',status:e.status||'',progress:e.progress||'',slot:e.slot||'',createdAt:e.createdAt,sample:e.sample,carried:e.carried};
       if(e.title!=null||e.start){var it=fromItem(e);it?list.push(it):r.bad++}else{x.idx=rows.length;rows.push(x)}})}}
-  else rowsFromCSV(text).forEach(function(x){var it=x.start||x.history?fromItem({title:x.text,cat:x.cat,sub:x.sub,status:x.status,progress:x.progress,start:x.start||'',date:x.date,slot:x.start?'':x.slot,due:x.due,doneAt:x.doneAt,memo:x.memo,history:x.history,until:x.until,done:x.done,before_done:x.before_done})
+  else rowsFromCSV(text).forEach(function(x){var it=x.start||x.history?fromItem({title:x.text,cat:x.cat,sub:x.sub,status:x.status,progress:x.progress,start:x.start||'',date:x.date,slot:x.start?'':x.slot,due:x.due,doneAt:x.doneAt,memo:x.memo,history:x.history,until:x.until,done:x.done,before_done:x.before_done,priority:x.priority})
 :null;
     if(!it){if(x.start||x.history){r.bad++;return}rows.push({date:x.date,text:x.text,cat:x.cat,sub:x.sub,status:x.status,done:x.done,progress:x.progress,slot:x.slot,note:x.note,idx:rows.length});return}
     list.push(it);var dd=dOf(it.start);if(x.note&&dd&&!db.notes[dd]){db.notes[dd]=x.note;r.notes++}});
@@ -387,16 +394,16 @@ function importText(text){
   save();r.fixed=autoFix();return r;
 }
 function clean(it){var o={id:it.id,title:it.title,cat:it.cat,status:it.status,done:isDone(it),progress:it.progress,start:it.start,due:it.due||'',doneAt:it.doneAt||'',memo:it.memo||'',hist:it.hist,createdAt:it.createdAt};
-  ['sub','until','slot','carried','legacyId','legacyIds','preDone','fix13','origTitle'].forEach(function(k){if(it[k])o[k]=it[k]});if(it.sample)o.sample=true;return o}
+  ['sub','until','slot','carried','legacyId','legacyIds','preDone','fix13','origTitle'].forEach(function(k){if(it[k])o[k]=it[k]});var pr=priorityOf(it);if(pr)o.priority=pr;   /* v35: 우선순위가 있을 때만 */if(it.sample)o.sample=true;return o}
 function legacyRow(it){var h=+String(it.start).slice(11,13);return {id:it.id,date:startD(it),text:it.title,cat:it.cat,sub:it.sub,status:it.status==='진행 전'?'미완료':it.status,done:isDone(it),
   progress:it.status==='진행 중'&&it.progress>0&&it.progress<100?it.progress:undefined,slot:it.slot||(h>=13?'오후':'오전'),createdAt:it.createdAt}}
 function exportJSON(){var l=db.items.slice().sort(sortFn);
   return JSON.stringify({app:'work-reporter',version:3,exportedAt:new Date().toISOString(),rateMode:RATE_MODE,items:l.map(clean),notes:db.notes,entries:l.map(legacyRow),categories:{version:1,cats:catCfg()}},null,1)}
-var CSV_HEAD='date,category,task,status,progress,slot,subcategory,done,start,due,done_at,memo,history,until,before_done';
+var CSV_HEAD='date,category,task,status,progress,slot,subcategory,done,start,due,done_at,memo,history,until,before_done,priority';   /* v35: 우선순위 열 추가 (예전 파일은 이 열이 없어도 그대로 읽힘) */
 function exportCSV(){
   var L=[CSV_HEAD];
   db.items.slice().sort(sortFn).forEach(function(it){var lr=legacyRow(it);
-    L.push([lr.date,it.cat,it.title,it.status,it.progress,lr.slot,it.sub||'',isDone(it)?1:0,it.start,it.due||'',it.doneAt||'',it.memo||'',(it.hist||[]).map(function(h){return h.d+':'+h.p+':'+h.s}).join(';'),it.until||'',it.preDone&&isDone(it)?it.preDone.p+':'+it.preDone.s:''].map(csvCell).join(','))});
+    L.push([lr.date,it.cat,it.title,it.status,it.progress,lr.slot,it.sub||'',isDone(it)?1:0,it.start,it.due||'',it.doneAt||'',it.memo||'',(it.hist||[]).map(function(h){return h.d+':'+h.p+':'+h.s}).join(';'),it.until||'',it.preDone&&isDone(it)?it.preDone.p+':'+it.preDone.s:'',priorityOf(it)||''].map(csvCell).join(','))});
   return '\uFEFF'+L.join('\r\n')+'\r\n';
 }
 
@@ -453,5 +460,5 @@ g.Store={RATE_MODE:RATE_MODE,KEY:KEY,KEY1:KEY1,CATS:CATS,SHORT:SHORT,COLOR:COLOR
   load:load,save:save,migrate:migrate,data:function(){return db},items:items,get:get,active:active,at:at,touched:touched,startD:startD,endD:endD,spentH:spentH,stats:stats,touchDays:touchDays,
   add:add,update:update,bump:bump,toggle:toggle,resume:resume,remove:remove,note:note,
   rate:rate,byCat:byCat,importText:importText,exportJSON:exportJSON,exportCSV:exportCSV,addSample:addSample,memStart:memStart,memStop:memStop,inMem:function(){return MEM!==null},removeSample:removeSample,clearAll:clearAll,
-  mapCat:mapCat,mapStatus:mapStatus,DEF_H:DEF_H,isLegacy:isLegacy,suspectInfo:suspectInfo,suspects:suspects,discardSuspect:discardSuspect,continueSuspect:continueSuspect,isDiscarded:isDiscarded,liveItems:liveItems,groupOf:groupOf,suspectIds:suspectIds,isJoined:isJoined,autoFix:autoFix,resolveSuspect:resolveSuspect,keepSuspect:keepSuspect,unresolve:unresolve,fixSummary:fixSummary,resolvedList:resolvedList,setAutoFix:setAutoFix,renameMany:renameMany,durH:durH,tkey:tkey,histDays:histDays,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,saveCats:saveCats,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
+  mapCat:mapCat,mapStatus:mapStatus,DEF_H:DEF_H,isLegacy:isLegacy,suspectInfo:suspectInfo,suspects:suspects,discardSuspect:discardSuspect,continueSuspect:continueSuspect,isDiscarded:isDiscarded,liveItems:liveItems,groupOf:groupOf,suspectIds:suspectIds,isJoined:isJoined,autoFix:autoFix,resolveSuspect:resolveSuspect,keepSuspect:keepSuspect,unresolve:unresolve,fixSummary:fixSummary,resolvedList:resolvedList,setAutoFix:setAutoFix,renameMany:renameMany,durH:durH,setPriority:setPriority,priorityOf:priorityOf,normPri:normPri,PRI_MAX:PRI_MAX,tkey:tkey,histDays:histDays,CKEY:CKEY,catCfg:catCfg,catList:catList,catAdd:catAdd,catRename:catRename,catRemove:catRemove,catMove:catMove,catReset:catReset,saveCats:saveCats,isActiveCat:isActiveCat,usedCats:usedCats,allCats:allCats,catColor:catColor,catShort:catShort,preOf:preOf,MERGE_GAP:MERGE_GAP};
 })(window);
