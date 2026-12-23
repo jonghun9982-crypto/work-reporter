@@ -339,8 +339,11 @@ function rMonth(){
   [].forEach.call($('mSort').querySelectorAll('[data-ms]'),function(b){b.onclick=function(){var v=b.dataset.ms;if(st.mSort===v)st.mRev=!st.mRev;else{st.mSort=v;st.mRev=false}st.mN=10;Anim.reset('monthly');rMonth()}   /* v36: 같은 버튼 재클릭 = 역순 전환, 다른 버튼 = 그 버튼의 기본 방향 */});
   var lim=st.mN;
   /* v39: 각 항목은 왼쪽 우선순위 숫자 배지(설정된 항목만)와 프로젝트 제목만 표시 — 4칸 지표·분류/날짜 메타 줄·진행률 막대 제거. 정렬 계산은 그대로 */
+  /* v40: 완료 업무는 왼쪽 우선순위 숫자 대신 「완」 라벨, 선택한 정렬 버튼에 따라 제목 오른쪽에 해당 값 간략 표시 (우선순위 순은 우측 없음). 정렬 계산은 그대로 */
   $('mProj').innerHTML=L.length?L.slice(0,lim).map(function(o){var T=o.h+o.eh;
-    return '<div class="mp'+(o.done?'':' run')+'" data-p="'+o.p+'" data-t="'+T.toFixed(3)+'" data-pri="'+(o.pri||'')+'" data-eff="'+(o.eff==null?'':o.eff.toFixed(4))+'"><div class="mpt"><span class="mpn">'+(o.pri?'<em class="mpri" aria-label="우선순위 '+o.pri+'">'+o.pri+'</em>':'')+'<span class="mptt">'+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span></span></div></div>'}).join('')+
+    var lab=o.done?'<em class="mpri mdone" aria-label="완료">완</em>':(o.pri?'<em class="mpri" aria-label="우선순위 '+o.pri+'">'+o.pri+'</em>':'');
+    var mv=st.mSort==='prog'?o.p+'%':st.mSort==='time'?(T>0?fmtH(T):'0분'):st.mSort==='eff'?(o.eff==null?'—':fmtEff(o.eff)):'';
+    return '<div class="mp'+(o.done?'':' run')+'" data-p="'+o.p+'" data-t="'+T.toFixed(3)+'" data-pri="'+(o.pri||'')+'" data-eff="'+(o.eff==null?'':o.eff.toFixed(4))+'"><div class="mpt"><span class="mpn">'+lab+'<span class="mptt">'+esc(o.title)+(o.n>1?' <em class="cnt">×'+o.n+'</em>':'')+'</span>'+(st.mSort!=='pri'?'<span class="mpv">'+mv+'</span>':'')+'</span></div></div>'}).join('')+
     moreBar('m',L.length,Math.min(lim,L.length),10,'개'):'<div class="empty">이 달에 완료하거나 진행한 프로젝트가 없어요</div>';
   if(sk)$('mProj').insertAdjacentHTML('beforeend','<button type="button" class="fixnote" data-go2="data">시간 보완이 필요한 예전 기록 '+sk+'건은 빠져 있어요 · 보완하기 ›</button>');
   [].forEach.call($('mProj').querySelectorAll('[data-go2]'),function(b){b.onclick=function(){if(window.WRSettings&&WRSettings.openRow){WRSettings.openRow('fix');return}show('data')}});
